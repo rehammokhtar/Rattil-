@@ -747,6 +747,7 @@
   };
   let busy = false;
   async function showResult(blob, s, a, auto) {
+    try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: "tasmee", title: "تسميع آية", event: true }); } catch {}
     const url = URL.createObjectURL(blob);
     RV.local = { id: "local", surah: s, ayah: a, url, createdAt: Date.now(), self: {}, auto };
     RV.open = "local"; RV.sel = null; RV.marking = false;
