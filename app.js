@@ -617,12 +617,18 @@
     const sub = (e, o) => e === o ? 0 : (tokCls(e) === tokCls(o) ? (tokCls(e) === "v" ? 0.6 : 1) : 1.4);
     const del = i => (E[i] === E[i - 1] || E[i] === E[i + 1]) ? 0.45 : (tokCls(E[i]) === "q" ? 0.5 : 1);
     const ins = j => (O[j] === O[j - 1] || O[j] === O[j + 1]) ? 0.45 : 1;
+    // الوقف على آخر الكلمة ثم الابتداء بهمزة الوصل جائز: لا يُحسب خطأ
+    const ends = new Set(), waslStart = new Set();
+    for (let k = 0; k < R.o.length; k++) { const e = (k + 1 < R.o.length ? R.o[k + 1] : m) - 1; ends.add(e); ends.add(e - 1); if (k > 0 && R.w[k] && R.w[k][0] === "\u0671") waslStart.add(R.o[k]); }
+    const delOrig = del;
+    const delC = i => (ends.has(i) && i < m - 1 && (tokCls(E[i]) === "v" || (E[i] === "\u0646" && tokCls(E[i - 1]) === "v"))) ? 0.2 : delOrig(i);
+    const insC = (i, j) => (waslStart.has(i) && (O[j] === "\u0621" || (tokCls(O[j]) === "v" && O[j - 1] === "\u0621"))) ? 0.2 : ins(j);
     const D = new Float32Array((m + 1) * W), B = new Uint8Array((m + 1) * W);
-    for (let i = 1; i <= m; i++) { D[i * W] = D[(i - 1) * W] + del(i - 1); B[i * W] = 2; }
+    for (let i = 1; i <= m; i++) { D[i * W] = D[(i - 1) * W] + delC(i - 1); B[i * W] = 2; }
     for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
       let best = D[(i - 1) * W + j - 1] + sub(E[i - 1], O[j - 1]), how = 1;
-      const d = D[(i - 1) * W + j] + del(i - 1); if (d < best) { best = d; how = 2; }
-      const s2 = D[i * W + j - 1] + ins(j - 1); if (s2 < best) { best = s2; how = 3; }
+      const d = D[(i - 1) * W + j] + delC(i - 1); if (d < best) { best = d; how = 2; }
+      const s2 = D[i * W + j - 1] + insC(i, j - 1); if (s2 < best) { best = s2; how = 3; }
       D[i * W + j] = best; B[i * W + j] = how;
     }
     let jEnd = 0; for (let j = 1; j <= n; j++) if (D[m * W + j] < D[m * W + jEnd]) jEnd = j;
@@ -640,7 +646,8 @@
     const timeOf = i0 => { for (let k = i0; k >= 0; k--) if (al[k] >= 0) return Math.round(obs[al[k]].t); return 0; };
     const prevCons = i0 => { for (let k = i0 - 1; k >= 0; k--) if (tokCls(E[k]) === "c") return E[k]; return ""; };
     const issues = [];
-    const add = (i0, kind, msg, tip) => { const w = wordOf[i0] + 1; if (skipWords.has(w)) return; issues.push({ w, kind, msg, tip: tip || "", t: timeOf(i0) }); };
+    const add = (i0, kind, msg, tip) => { const w = wordOf[i0] + 1; if (skipWords.has(w)) return;
+      if (ends.has(i0) && i0 < m - 1 && (/^(سكّنتِ|أسقطتِ)/.test(msg) || (kind === "مخرج" && msg.includes("«\u0621»")))) return; issues.push({ w, kind, msg, tip: tip || "", t: timeOf(i0) }); };
     // على مستوى المقاطع المكررة: المد والغنة والشدة
     for (let s0 = 0; s0 < m;) {
       let e0 = s0; while (e0 + 1 < m && E[e0 + 1] === E[s0]) e0++;
@@ -687,7 +694,8 @@
     // حد أقصى ٣ ملاحظات لكل كلمة
     const per = {}; const out = [];
     for (const x of issues) { per[x.w] = (per[x.w] || 0) + 1; if (per[x.w] <= 3) out.push(x); }
-    return { unclear: false, issues: out.slice(0, 40) };
+    const wt = R.o.map((o, k) => { const e = k + 1 < R.o.length ? R.o[k + 1] : m; for (let q = o; q < e; q++) if (al[q] >= 0) return Math.round(obs[al[q]].t); return null; });
+    return { unclear: false, issues: out.slice(0, 40), wt };
   }
 
   /* ================= سجل التلاوات (محفوظ على هذا الجهاز) ================= */
@@ -783,8 +791,8 @@
     }).join("");
     return `<div class="card">
       <b>التصحيح الآلي</b>
-      <div class="result-score">${arNum(ok)} من ${arNum(total)} كلمة صحيحة</div>
-      ${A.mistakes.length ? `<ul class="marks auto">${items}</ul>` : `<div class="good-msg">لم يجد المحرّك أخطاء في كلمات الآية وحروفها وحركاتها. ما شاء الله!</div>`}
+      <div class="result-score">الكلمات: ${arNum(ok)} من ${arNum(total)} صحيحة</div>
+      ${A.mistakes.length ? `<ul class="marks auto">${items}</ul>` : `<div class="good-msg">قرأتِ كلمات الآية كلها صحيحة${A.fine && A.fine.issues && A.fine.issues.length ? "؛ وانظري ملاحظات التشكيل والتجويد بالأسفل." : "."}</div>`}
       ${fineHTML(x)}
       <div class="small">الكلمات يفحصها المحرّك مباشرة. أما ملاحظات التشكيل والتجويد فهي تقديرية: أستخرجها بمقارنة الأصوات التي سمعها المحرّك بالقراءة الصحيحة، وقد تخطئ أحيانًا، خصوصًا مع الضوضاء. استمعي للشيخ عند كل ملاحظة قبل أن تعتمديها.</div>
     </div>`;
@@ -794,12 +802,45 @@
     const F = x.auto && x.auto.fine;
     if (!F) return `<div class="small">فحص التشكيل والتجويد غير متاح لهذا التسجيل.</div>`;
     if (F.unclear) return `<div class="note warn">الصوت غير واضح بما يكفي لفحص التشكيل والتجويد. أعيدي التسجيل قريبًا من الجوال في مكان هادئ.</div>`;
-    if (!F.issues.length) return `<div class="fine-head">التشكيل والتجويد</div><div class="good-msg">لم ألحظ أخطاء في الحركات والشدة والمدود والغنة والقلقلة.</div>`;
-    const byW = {}; for (const it of F.issues) (byW[it.w] = byW[it.w] || []).push(it);
-    return `<div class="fine-head">التشكيل والتجويد <span class="pill wait">تقديري</span></div>
+    const iss = F.issues.filter(it => ["حركة", "مخرج", "حرف", "شدة"].includes(it.kind));
+    if (!iss.length) return `<div class="fine-head">الحركات والحروف</div><div class="good-msg">لم ألحظ أخطاء في الحركات والشدة ومخارج الحروف.</div>`;
+    const byW = {}; for (const it of iss) (byW[it.w] = byW[it.w] || []).push(it);
+    return `<div class="fine-head">الحركات والحروف <span class="pill wait">تقديري</span></div>
       <ul class="marks fine">${Object.keys(byW).map(w => { const rw = refWord(x.surah, x.ayah, +w); const its = byW[w];
         return `<li><span class="qq">${rw.text}</span>${its.map(it => `<span class="fi"><b>${esc(it.kind)}:</b> ${esc(it.msg)}${it.tip ? `<span class="small"> — ${esc(it.tip)}</span>` : ""}</span>`).join("")}
           <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${its[0].t + 2000}">▶ تلاوتي هنا</button></span></li>`; }).join("")}</ul>`;
+  }
+  const RK = { ghunna: ["غنة", "شدة"], idgham_g: ["غنة", "شدة"], idgham_sh: ["غنة", "شدة"], ikhfa: ["إخفاء", "غنة"], ikhfa_sh: ["إخفاء", "غنة"], iqlab: ["إخفاء", "غنة"],
+    madd_muttasil: ["مد"], madd_munfasil: ["مد"], madd_lazim: ["مد"], madd_arid: ["مد"], madd_leen: ["مد"], qalqala: ["قلقلة"], qalqala_k: ["قلقلة"] };
+  function tajweedCard(x, checks, A) {
+    const AU = x.auto, F = AU && AU.fine;
+    const measurable = !!(AU && AU.locked && F && !F.unclear) && refWord(x.surah, x.ayah, 1).idx >= 0;
+    const wordErr = new Set(AU && AU.mistakes ? AU.mistakes.filter(m => m.cls !== "added_word").map(m => m.w) : []);
+    let okN = 0, totN = 0;
+    const rows = checks.map(({ r }) => {
+      const I = TJ.INFO[r.rule], kinds = RK[r.rule], refW = r.w + 1;
+      let v;
+      if (!kinds) v = { t: "ear", label: "قارني بالسماع" };
+      else if (!measurable) v = { t: "na", label: "لم يُقيَّم" };
+      else if (wordErr.has(refW)) { v = { t: "bad", label: "الكلمة نفسها قُرئت خطأ" }; totN++; }
+      else {
+        let its = F.issues.filter(it => it.w === refW && kinds.includes(it.kind));
+        if (kinds[0] === "مد") { const c = A.W[r.w][r.k], L = c.b; const nm = /[\u064A\u06E6]/.test(L) ? MNAME["\u06E6"] : /[\u0648\u06E5]/.test(L) ? MNAME["\u06E5"] : MNAME["\u0627"]; its = its.filter(it => it.msg.includes(nm)); }
+        totN++; if (its.length) v = { t: "bad", label: its.map(it => it.msg).join("، ") }; else { v = { t: "ok", label: "صحيح" }; okN++; }
+      }
+      const t = F && F.wt && F.wt[r.w] != null ? F.wt[r.w] : null;
+      return `<li class="v-${v.t}"><span class="qq">${A.words[r.w]}</span><span class="rn tj-${I[1]}">${I[0]}</span>
+        <span class="verdict">${v.t === "ok" ? "✓ " : v.t === "bad" ? "✗ " : v.t === "ear" ? "👂 " : ""}${esc(v.label)}</span>
+        <span class="acts">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}${t != null ? `<button class="btn" data-seek="${t + 2500}">▶ تلاوتي هنا</button>` : ""}</span>
+        <span class="tip">${esc(I[2])}</span></li>`;
+    }).join("");
+    return `<div class="card">
+      <b>أحكام التجويد في الآية</b>
+      ${measurable && totN ? `<div class="result-score">التجويد: ${arNum(okN)} من ${arNum(totN)} صحيحة <span class="pill wait">تقديري</span></div>` : ""}
+      ${!AU ? `<div class="small">سجّلي تلاوتك ليقيّم «رتّل» كل حكم آليًا.</div>` : !measurable ? `<div class="small">لم أستطع تقييم الأحكام آليًا لهذا التسجيل؛ قارني بالسماع.</div>` : ""}
+      ${checks.length ? `<ul class="checks">${rows}</ul>` : `<div class="small">لا توجد أحكام بارزة في هذه الآية.</div>`}
+      <div class="small">أقيّم آليًا: الغنة والإخفاء والإدغام والإقلاب والمدود والقلقلة. أما الإظهار والتفخيم والترقيق فقارنيها بالسماع. التقييم تقديري وقد يخطئ، فاستمعي للشيخ عند كل حكم.</div>
+    </div>`;
   }
   function renderDetail() {
     const D = $("#rv-detail");
@@ -834,15 +875,7 @@
         </div>
       </div>
       ${autoSection(x)}
-      <div class="card">
-        <b>المدود والغنة وبقية أحكام التجويد: قارني بنفسك</b>
-        <div class="small">عند كل حكم: اسمعي الشيخ، ثم تلاوتك، وقيّمي نفسك. ما تعلّمين عليه «أخطأت» يظهر بخط برتقالي في الآية.</div>
-        ${checks.length ? `<ul class="checks">${checks.map(({ key, r }) => {
-          const I = TJ.INFO[r.rule], v = self[key];
-          return `<li><span class="qq">${A.words[r.w]}</span><span class="rn tj-${I[1]}">${I[0]}</span>
-            <span class="acts">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn okb" data-k="${key}" data-v="ok" aria-pressed="${v === "ok"}"${canSelf ? "" : " disabled"}>✓</button><button class="btn errb" data-k="${key}" data-v="err" aria-pressed="${v === "err"}"${canSelf ? "" : " disabled"}>✗ أخطأت</button></span>
-            <span class="tip">${esc(I[2])}</span></li>`; }).join("")}</ul>` : `<div class="small">لا توجد أحكام بارزة في هذه الآية.</div>`}
-      </div>
+      ${tajweedCard(x, checks, A)}
       ${savedId && RV.db ? `<div class="card">
         <b>تصحيح المعلّمة (اختياري)</b>
         ${marks.length ? `<ul class="marks">${marks.map((m, j) => `<li><span class="qq">${A.words[m.i] || ""}</span><b>${esc(m.type)}</b>${m.note ? `<span>${esc(m.note)}</span>` : ""}${RV.canReview ? `<button class="btn ghost" data-del="${j}" style="margin-right:auto">إزالة</button>` : ""}</li>`).join("")}</ul>`

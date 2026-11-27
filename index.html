@@ -250,6 +250,11 @@ input[type="text"] { width: 100%; background: var(--paper); color: var(--ink); b
 .target.listening .w.done { color: var(--good); }
 .target.listening .w.cur { background: var(--gold-soft); box-shadow: inset 0 -3px 0 var(--gold); }
 .target .w.live-err { background: var(--bad-soft); box-shadow: inset 0 -3px 0 var(--bad); }
+.checks li .verdict { font-weight: 700; }
+.checks li.v-ok .verdict { color: var(--good); }
+.checks li.v-bad { background: var(--bad-soft); }
+.checks li.v-bad .verdict { color: var(--bad); flex: 1 1 100%; }
+.checks li.v-ear .verdict, .checks li.v-na .verdict { color: var(--muted); font-weight: 500; }
 label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; justify-self: start; }
 </style>
 </head>
