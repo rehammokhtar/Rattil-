@@ -388,6 +388,13 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
 <script src="app.js"></script>
 <script type="module" src="engine/tilawa.bundle.mjs"></script>
 <script data-goatcounter="https://rattil.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { r.update().catch(() => {}); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") r.update().catch(() => {}); }); }).catch(() => {}));
+}
+</script>
 </body>
 </html>

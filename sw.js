@@ -1,5 +1,5 @@
 /* رتّل: العمل بدون إنترنت */
-const VERSION = "rattil-v1";
+const VERSION = "rattil-v2";
 const CORE = ["./", "index.html", "app.js", "tajweed.js", "engine/tilawa.bundle.mjs", "data/quran-ar.json", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "privacy.html"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -28,7 +28,7 @@ self.addEventListener("fetch", e => {
   if (!sameOrigin && !fonts) return;
   // صفحات الكود: الشبكة أولًا (لتصل التحديثات)، ثم المخزّن
   if (sameOrigin && isCode(url)) {
-    e.respondWith(fetch(req).then(res => { const cp = res.clone(); caches.open(VERSION).then(c => c.put(req, cp)); return res; }).catch(() => caches.match(req).then(r => r || caches.match("index.html"))));
+    e.respondWith(fetch(req, { cache: "no-cache" }).then(res => { const cp = res.clone(); caches.open(VERSION).then(c => c.put(req, cp)); return res; }).catch(() => caches.match(req).then(r => r || caches.match("index.html"))));
     return;
   }
   // البيانات والمحرّك والخطوط: المخزّن أولًا
