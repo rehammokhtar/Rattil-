@@ -1727,7 +1727,8 @@
     return html;
   }
   /* ===== التفسير الميسر صوتيًا (مجمع الملك فهد، بصوت د. علي عطيف، عبر IslamHouse): ملف لكل آية ===== */
-  const TFA = { 1: "alfatihah", 2: "albaqarah", 3: "alimran", 4: "annisa", 5: "almaidah", 6: "alanam", 7: "alaraf", 8: "alanfal", 9: "attaubah", 10: "yunus", 11: "hud", 12: "yusuf", 13: "arrad", 14: "ibrahim", 15: "alhijr", 16: "annahl", 17: "alisraa", 18: "alkahf", 19: "maryam", 20: "taha", 21: "alanbiya", 22: "alhajj", 23: "almuminun", 24: "annur", 25: "alfurqan", 26: "ashshuara", 27: "annaml", 28: "alqasas", 29: "alankabut", 30: "arrum" };
+  // السور المتاحة صوتيًا (تُحدَّث شهريًا تلقائيًا عبر tools/check_sources.py)
+  let TFA = {}; fetch("data/tfa.json").then(r => r.json()).then(d => { TFA = d; }).catch(() => {});
   // الفاتحة: الملف ١ الاستعاذة، و٢ التعريف بالسورة، ثم الآيات
   const tfaURL = (s, a) => { const g = TFA[s]; return s === 1 ? `https://d1.islamhouse.com/data/ar/ih_sounds/group/tafceer-moyassr-ayat/ar-001-${g}/ar-${pad2(a + 2)}-tafceer-${g}.mp3` : `https://d1.islamhouse.com/data/ar/ih_sounds/group/tafceer-moyassr-ayat/ar-${pad3(s)}-${g}/ar-${pad3(a)}-tafceer-${g}.mp3`; };
   const tfaAudio = new Audio(); let TFR = null; regMedia(tfaAudio);
@@ -1742,7 +1743,7 @@
   function markTfa(a) { document.querySelectorAll(".stcard").forEach(c => c.classList.toggle("narr", +c.dataset.sa === a)); const el = document.querySelector(`.stcard[data-sa="${a}"]`); if (el && a) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
   function stopTfa(msg) { TFR = null; tfaAudio.pause(); markTfa(0); const el = $("#tfa-now"); if (el) el.textContent = msg || ""; }
   function tfaBoxHTML(S) {
-    if (!TFA[S.s]) return `<div class="card"><b>🎧 التلاوة مع التفسير الصوتي</b><div class="small">التفسير الصوتي متاح حاليًا من الفاتحة إلى سورة الروم فقط، حسب ما نشره المصدر حتى الآن. ستُضاف باقي السور عند نشرها.</div></div>`;
+    if (!TFA[S.s]) return `<div class="card"><b>🎧 التلاوة مع التفسير الصوتي</b><div class="small">التفسير الصوتي متاح حاليًا لـ${arNum(Object.keys(TFA).length)} سورة (حتى سورة ${esc(Q[Math.max(1, ...Object.keys(TFA).map(Number)) - 1].ar)})، حسب ما نشره المصدر حتى الآن. تُضاف السور الجديدة تلقائيًا عند نشرها.</div></div>`;
     return `<div class="card"><b>🎧 التلاوة مع التفسير الصوتي</b>
       <div class="small">لكل آية: تلاوة الشيخ، ثم تفسيرها من «التفسير الميسر» بصوت د. علي محمد عطيف (إنتاج مجمع الملك فهد لطباعة المصحف الشريف، عبر IslamHouse).</div>
       <div class="tools"><button class="btn primary" id="tfa-go">▶ تشغيل</button><button class="btn" id="tfa-next">⏭ الآية التالية</button><button class="btn ghost" id="tfa-stop">■ إيقاف</button></div>
