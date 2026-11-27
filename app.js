@@ -769,9 +769,21 @@
       const rv = RV.reviews[x.id], n = rv && rv.marks ? rv.marks.length : 0;
       const teacher = rv && rv.done ? (n ? `<span class="pill errs">المعلّمة: ${arNum(n)} ملاحظة</span>` : `<span class="pill done">المعلّمة: لا أخطاء</span>`) : n ? `<span class="pill errs">المعلّمة: ${arNum(n)} ملاحظة</span>` : "";
       return `<button class="sub" data-id="${esc(x.id)}"><span class="t">${esc(su.ar)} <span>· الآية ${arNum(x.ayah)}</span></span>${autoPill(x)}${teacher}<span class="small">${esc(fmtDate(x.createdAt))}</span></button>`;
-    }).join("");
+    }).join("") + `<div class="tools" id="rv-clear-row"><button class="btn ghost" id="rv-clear">🗑 مسح السجل كله</button></div>`;
   }
-  $("#rv-list").addEventListener("click", e => { const b = e.target.closest(".sub"); if (!b) return; openSaved(b.dataset.id); });
+  $("#rv-list").addEventListener("click", async e => {
+    if (e.target.closest("#rv-clear")) {
+      $("#rv-clear-row").innerHTML = `<span class="err-msg">مسح كل التلاوات (${arNum(RV.subs.length)}) نهائيًا من هذا الجهاز؟</span> <button class="btn" id="rv-clear-yes">نعم، امسحي الكل</button> <button class="btn" id="rv-clear-no">إلغاء</button>`;
+      return;
+    }
+    if (e.target.closest("#rv-clear-no")) { renderReviews(); return; }
+    if (e.target.closest("#rv-clear-yes")) {
+      const ids = RV.subs.map(v => v.id); RV.subs = []; saveSubs();
+      for (const id of ids) { try { await IDB.del(id); } catch {} }
+      RV.open = null; renderReviews(); return;
+    }
+    const b = e.target.closest(".sub"); if (!b) return; openSaved(b.dataset.id);
+  });
 
   function autoSection(x) {
     const A = x.auto, su = Q[x.surah - 1];
