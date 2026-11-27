@@ -1,13 +1,13 @@
 # رتّل
 
-## 👈 [افتح التطبيق: rehammokhtar.github.io/Rattil-](https://rehammokhtar.github.io/Rattil-/)
+## 👈 [رابط التطبيق: rehammokhtar.github.io/Rattil-](https://rehammokhtar.github.io/Rattil-/)
 
-[![افتح التطبيق](https://img.shields.io/badge/%D8%A7%D9%81%D8%AA%D8%AD%20%D8%A7%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82-%D8%B1%D8%AA%D9%91%D9%84-1f4f8f?style=for-the-badge)](https://rehammokhtar.github.io/Rattil-/)
+[![رابط التطبيق](https://img.shields.io/badge/%D8%B1%D8%A7%D8%A8%D8%B7%20%D8%A7%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82-%D8%B1%D8%AA%D9%91%D9%84-1f4f8f?style=for-the-badge)](https://rehammokhtar.github.io/Rattil-/)
 
 [![رتّل](icons/share.png)](https://rehammokhtar.github.io/Rattil-/)
 
 مجاني، بدون تسجيل، ويعمل على الجوال والكمبيوتر، وبدون إنترنت بعد أول استخدام.
-**للتثبيت كتطبيق:** من قائمة متصفح كروم ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».
+**التثبيت كتطبيق:** من قائمة متصفح كروم ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».
 
 ## المميزات
 
