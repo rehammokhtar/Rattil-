@@ -88,7 +88,7 @@
     if (P.mode !== "idle") { stopAll(); return; }
     play(state.surah, Math.max(0, (+$("#p-from").value || 1) - 1), { continuous: true });
   });
-  $("#p-stop").addEventListener("click", () => { if (TFR) { stopAll(); stopTfa(); return; } if (NARR) stopNarration(); else stopAll(); });
+  $("#p-stop").addEventListener("click", () => { if (KEQ) { stopKe(); return; } if (TFR) { stopAll(); stopTfa(); return; } if (NARR) stopNarration(); else stopAll(); });
   $("#p-rate").addEventListener("change", e => { audio.playbackRate = +e.target.value; });
   $("#p-talqeen").addEventListener("click", e => { P.tqRestore = null; P.talqeen = !P.talqeen; e.currentTarget.setAttribute("aria-pressed", P.talqeen); });
 
@@ -1310,8 +1310,35 @@
   let quiz = null;
   function newQuiz() { const pool = LETTERS.slice(); const ans = pool[Math.floor(Math.random() * pool.length)]; const opts = [ans]; while (opts.length < 4) { const c = pool[Math.floor(Math.random() * pool.length)]; if (!opts.includes(c)) opts.push(c); } opts.sort(() => Math.random() - 0.5); quiz = { ans, opts }; }
 
+  /* ===== «ما لا يسع أطفال المسلمين جهله» (kids.islamenc.com): السيرة النبوية وتفسير السور للأطفال بالصوت ===== */
+  let KE = null; const keP = () => KE ? Promise.resolve(KE) : fetch("data/kidsenc.json").then(r => r.json()).then(d => (KE = d)).catch(() => null);
+  const keURL = id => `https://kids.islamenc.com/assets/audios/ar/${id}.mp3`;
+  const keAudio = new Audio(); let KEQ = null;
+  function stopKe() { KEQ = null; keAudio.pause(); document.querySelectorAll(".kseera li.narr").forEach(li => li.classList.remove("narr")); }
+  function playKe(ids, onItem) {
+    stopAll(); stopNarration(); stopKe();
+    const my = KEQ = { i: 0 };
+    const next = () => {
+      if (KEQ !== my) return;
+      if (my.i >= ids.length) { stopKe(); return; }
+      const k = my.i++; if (onItem) onItem(k);
+      keAudio.onended = next; keAudio.onerror = () => { toast("تعذّر تشغيل الصوت؛ يحتاج اتصالًا بالإنترنت."); stopKe(); };
+      keAudio.src = keURL(ids[k]); keAudio.play().catch(() => { toast("تعذّر تشغيل الصوت؛ يحتاج اتصالًا بالإنترنت."); stopKe(); });
+    };
+    next();
+  }
+  const KE_SRC = `<div class="small">المصدر: «ما لا يسع أطفال المسلمين جهله» — منصة جمعية خدمة المحتوى الإسلامي باللغات (kids.islamenc.com). الصوت يُشغَّل من موقعهم ويحتاج إنترنت.</div>`;
+  function seeraHTML() {
+    if (!KE) return `<div class="card">تعذّر تحميل السيرة. يُرجى التحقق من الاتصال.</div>`;
+    return `<div class="card kcard"><div class="ktitle">🕌 السيرة النبوية للأطفال</div>
+        <div class="small">أسئلة وأجوبة قصيرة عن حياة نبينا محمد ﷺ، مع صوت لكل سؤال.</div>
+        <div class="kbtns"><button class="kbtn big" id="ke-all">🎧 الاستماع للسيرة كاملة</button><button class="kbtn" id="ke-stop">■ إيقاف</button></div>${KE_SRC}</div>
+      <ol class="kstory kseera">${KE.seera.map((x, i) => `<li data-ke="${i}"><div class="kq"><b>${esc(x.q)}</b></div><div class="kmean">${esc(x.a).replace(/\n/g, "<br>")}</div>${x.au ? `<button class="btn" data-keplay="${i}">🔊 استماع</button>` : ""}</li>`).join("")}</ol>`;
+  }
+  const keTafBtn = s => KE && KE.tafsir[s] ? `<button class="kbtn" data-ketaf="${s}">🎧 التفسير للأطفال (صوت)</button>` : "";
+
   async function renderKids() {
-    await kdP();
+    await kdP(); await keP();
     const K = kidsGet(), d = kidData(K), stars = starCount(d), { L, next } = levelOf(stars);
     const kid = K.list.find(k => k.id === K.active) || K.list[0];
     $("#kids-top").innerHTML = `
@@ -1325,10 +1352,11 @@
         <label class="sel kid-sel">الطفل <select id="kid-pick">${K.list.map(k => `<option value="${k.id}"${k.id === K.active ? " selected" : ""}>${k.name ? esc(k.name) : "طفل " + arNum(K.list.indexOf(k) + 1)}</option>`).join("")}<option value="__new">+ إضافة طفل</option></select></label>
       </div>
       <div class="note kid-note">👨‍👩‍👧 <b>للوالدين:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «المختصر في تفسير القرآن الكريم» (مركز تفسير للدراسات القرآنية)، وأسباب النزول من «صحيح أسباب النزول».</div>
-      <nav class="ktabs">${[["hifz", "🌟 الحفظ"], ["stories", "📚 قصص"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
+      <nav class="ktabs">${[["hifz", "🌟 الحفظ"], ["stories", "📚 قصص"], ["seera", "🕌 السيرة"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
     const B = $("#kids-body");
     if (kidView.tab === "hifz") B.innerHTML = kidView.s ? kidSurahHTML(d) : kidMapHTML(d);
     else if (kidView.tab === "stories") B.innerHTML = kidView.story >= 0 ? storyHTML(KD.stories[kidView.story]) : storiesHTML();
+    else if (kidView.tab === "seera") B.innerHTML = seeraHTML();
     else B.innerHTML = lettersHTML(d);
   }
   function kidMapHTML(d) {
@@ -1355,7 +1383,7 @@
           <button class="kbtn big" id="k-rep">🔁 ترديد ×٣</button>
           <button class="kbtn" id="k-next"${a >= n ? " disabled" : ""}>التالية ◀</button>
         </div>
-        <div class="kbtns"><button class="kbtn" id="k-all">🎧 السورة كاملة</button><button class="kbtn" id="k-mean" aria-pressed="${kidView.showMeaning}">💡 معنى الآية</button>${story >= 0 ? `<button class="kbtn" data-kstory="${story}">📚 قصة السورة</button>` : ""}</div>
+        <div class="kbtns"><button class="kbtn" id="k-all">🎧 السورة كاملة</button><button class="kbtn" id="k-mean" aria-pressed="${kidView.showMeaning}">💡 معنى الآية</button>${story >= 0 ? `<button class="kbtn" data-kstory="${story}">📚 قصة السورة</button>` : ""}${keTafBtn(s)}</div>
         ${kidView.showMeaning ? `<div class="kmean">${esc(mean)}</div>` : ""}
       </div>
       <details class="card"><summary><b>📖 عن سورة ${esc(su.ar)} (للوالدين)</b></summary><p>${esc(intro.name)}</p><ul>${intro.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul><div class="small">المصدر: مقدمة السورة من نسخة «التفسير الميسر» في مشروع tafsir_api.</div></details>
@@ -1417,7 +1445,7 @@
       <div class="card kcard">
         <div class="kbtns">
           ${hasVoice ? `<button class="kbtn big" id="k-narrate">🗣 الاستماع للقصة</button>` : ""}
-          <button class="kbtn" data-kstoryplay="1">🎧 تلاوة آيات القصة فقط</button>
+          <button class="kbtn" data-kstoryplay="1">🎧 تلاوة آيات القصة فقط</button>${keTafBtn(x.s)}
           <button class="kbtn" id="k-nstop">■ إيقاف</button>
         </div>
         ${hasVoice ? `<label class="kchk"><input type="checkbox" id="k-withayat"${store.get("narrAyat", true) ? " checked" : ""}> تلاوة الشيخ لكل آية قبل معناها</label>
@@ -1473,7 +1501,11 @@
   $("#v-kids").addEventListener("click", async e => {
     const t = e.target.closest("button"); if (!t) return;
     const K = kidsGet(), d = kidData(K);
-    if (t.dataset.kt) { kidView.tab = t.dataset.kt; kidView.story = -1; renderKids(); return; }
+    if (t.id === "ke-all") { playKe(KE.seera.map(x => x.au).filter(Boolean), k => { document.querySelectorAll(".kseera li").forEach(li => li.classList.toggle("narr", +li.dataset.ke === k)); const el = document.querySelector(`.kseera li[data-ke="${k}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }); return; }
+    if (t.id === "ke-stop") { stopKe(); return; }
+    if (t.dataset.keplay != null) { const i = +t.dataset.keplay; playKe([KE.seera[i].au], () => document.querySelectorAll(".kseera li").forEach(li => li.classList.toggle("narr", +li.dataset.ke === i))); return; }
+    if (t.dataset.ketaf) { playKe([KE.tafsir[t.dataset.ketaf].au]); toast("تفسير السورة للأطفال بالصوت من «ما لا يسع أطفال المسلمين جهله»."); return; }
+    if (t.dataset.kt) { stopKe(); kidView.tab = t.dataset.kt; kidView.story = -1; renderKids(); return; }
     if (t.dataset.ks) { kidView.s = +t.dataset.ks; kidView.a = 1; kidView.showMeaning = false; renderKids(); window.scrollTo(0, 0); return; }
     if (t.id === "k-back") { stopAll(); kidView.s = 0; renderKids(); return; }
     if (t.dataset.ka) { kidView.a = +t.dataset.ka; renderKids(); return; }
@@ -1498,7 +1530,7 @@
     if (t.id === "k-sback") { stopNarration(); kidView.story = -1; renderKids(); return; }
     if (t.dataset.kplay) { const [ss, aa] = t.dataset.kplay.split(":").map(Number); play(ss, aa - 1, { reps: 1, rec: store.get("kidRec", KID_REC[0][0]) }); return; }
     if (t.id === "k-narrate") { narrateStory(KD.stories[kidView.story], $("#k-withayat") ? $("#k-withayat").checked : true); return; }
-    if (t.id === "k-nstop") { stopNarration(); return; }
+    if (t.id === "k-nstop") { stopNarration(); stopKe(); return; }
     if (t.dataset.kstoryplay) { stopNarration(); const x = KD.stories[kidView.story]; play(x.s, x.a - 1, { continuous: true, reps: 1, until: x.b, rec: "Husary_64kbps" }); return; }
     if (t.dataset.kl) { kidView.letter = +t.dataset.kl; if (!HURUF) await hurufP(); renderKids(); return; }
     if (t.dataset.word) { const [ws, wa, ww] = t.dataset.word.split(":").map(Number); playWord(ws, wa, ww); return; }
