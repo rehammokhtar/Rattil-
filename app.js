@@ -20,7 +20,7 @@
   const hasAudio = s => true;
 
   /* ================= المشغّل ================= */
-  const audio = new Audio();
+  const audio = new Audio(); let ACT = audio, PAUSED = false;
   audio.preload = "auto";
   try { audio.preservesPitch = true; } catch {}
   const P = { surah: 0, idx: 0, mode: "idle", reps: 1, repLeft: 0, talqeen: false, continuous: false, gapTimer: 0, onEnd: null };
@@ -59,7 +59,7 @@
       P.mode = "gap";
       const dur = (audio.duration || 5) / (+$("#p-rate").value) * 1.15 + 0.8;
       setNow(`<span class="turn">دور الترديد الآن: الآية ${arNum(P.idx + 1)} بصوتك…</span>`);
-      P.gapTimer = setTimeout(next, dur * 1000);
+      P.gapNext = next; P.gapTimer = setTimeout(() => { P.gapNext = null; next(); }, dur * 1000);
     } else next();
   }
   function play(s, i, { continuous = false, reps, onEnd = null, until = 0, rec = null, onErr = null } = {}) {
@@ -74,18 +74,35 @@
   function endTalqeen() { if (P.tqRestore == null) return; P.talqeen = P.tqRestore; P.tqRestore = null; $("#p-talqeen").setAttribute("aria-pressed", P.talqeen); }
   function stopAll(msg) {
     endTalqeen();
-    audio.pause(); clearTimeout(P.gapTimer);
+    audio.pause(); clearTimeout(P.gapTimer); P.gapNext = null; PAUSED = false;
     P.mode = "idle"; P.onEnd = null; P.onErr = null;
     if (location.hash === "#mushaf" || !location.hash) setTimeout(() => { try { renderResume(); } catch {} }, 0);
     document.querySelectorAll(".ayah.playing").forEach(e => e.classList.remove("playing"));
     setNow(msg ? esc(msg) : ""); syncButtons();
   }
+  // إيقاف مؤقت ومتابعة لأي صوت يعمل (التلاوة، التفسير الصوتي، السيرة…)
+  const mediaBusy = () => PAUSED || P.mode !== "idle" || (ACT && !ACT.paused && !ACT.ended);
   function syncButtons() {
-    const busy = P.mode !== "idle";
-    $("#p-play").textContent = busy ? "❚❚ إيقاف مؤقت" : "▶ تشغيل السورة";
+    const b = $("#p-play");
+    b.textContent = PAUSED ? "▶ متابعة" : mediaBusy() ? "❚❚ إيقاف مؤقت" : "▶ تشغيل السورة";
+    const v = location.hash.slice(1) || "mushaf";
+    b.hidden = v !== "mushaf" && !mediaBusy();
+  }
+  function pauseAll() {
+    if (P.mode === "gap") { clearTimeout(P.gapTimer); } else ACT.pause();
+    try { if (NARR) speechSynthesis.pause(); } catch {}
+    PAUSED = true; syncButtons();
+  }
+  function resumeAll() {
+    PAUSED = false;
+    try { if (NARR) speechSynthesis.resume(); } catch {}
+    if (P.mode === "gap" && P.gapNext) { const n = P.gapNext; P.gapNext = null; n(); }
+    else ACT.play().catch(() => {});
+    syncButtons();
   }
   $("#p-play").addEventListener("click", () => {
-    if (P.mode !== "idle") { stopAll(); return; }
+    if (PAUSED) { resumeAll(); return; }
+    if (mediaBusy()) { pauseAll(); return; }
     play(state.surah, Math.max(0, (+$("#p-from").value || 1) - 1), { continuous: true });
   });
   $("#p-stop").addEventListener("click", () => { if (KEQ) { stopKe(); return; } if (TFR) { stopAll(); stopTfa(); return; } if (NARR) stopNarration(); else stopAll(); });
@@ -95,13 +112,14 @@
   { const r = store.get("rate", 1); if ([...$("#p-rate").options].some(o => +o.value === r)) $("#p-rate").value = r; }
   $("#p-rate").addEventListener("change", () => { store.set("rate", rateNow()); MEDIA.forEach(setRate); });
   // شريط التقديم والتأخير لأي صوت يعمل الآن
-  const MEDIA = []; let ACT = audio;
+  const MEDIA = [];
   const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); return arNum(Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0")); };
   function syncSeek() { const d = ACT.duration, c = ACT.currentTime; $("#p-pos").value = isFinite(d) && d > 0 ? Math.round(1000 * c / d) : 0; $("#p-time").textContent = `${fmtT(c)} / ${fmtT(isFinite(d) ? d : 0)}`; }
   function regMedia(el) {
     MEDIA.push(el); setRate(el);
     el.addEventListener("loadedmetadata", () => { setRate(el); if (el === ACT) syncSeek(); });
-    el.addEventListener("play", () => { ACT = el; setRate(el); $("#player").hidden = false; syncSeek(); });
+    el.addEventListener("play", () => { ACT = el; PAUSED = false; setRate(el); $("#player").hidden = false; syncSeek(); syncButtons(); });
+    el.addEventListener("ended", () => setTimeout(syncButtons, 50));
     el.addEventListener("timeupdate", () => { if (el === ACT) syncSeek(); });
   }
   regMedia(audio);
@@ -1967,7 +1985,7 @@
     let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "mushaf";
     VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; });
     document.querySelectorAll("nav.tabs a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    $("#p-play").hidden = v !== "mushaf";
+    syncButtons();
     $("#p-from").hidden = v !== "mushaf";
     if (v === "mushaf") renderMushaf();
     if (v === "tasmee") renderTasmee();
