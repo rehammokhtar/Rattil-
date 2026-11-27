@@ -1,0 +1,10 @@
+{
+  "name": "rattil-engine-build",
+  "private": true,
+  "description": "بناء محرّك التصحيح لرتّل",
+  "dependencies": {
+    "@tilawa/core": "1.0.0-rc.1",
+    "onnxruntime-web": "1.30.0",
+    "esbuild": "0.28.2"
+  }
+}
