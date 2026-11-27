@@ -40,7 +40,7 @@ def main():
             if s in ASBAB and key in ASBAB[s]: x["ayahs"] = ASBAB[s][key]
             x["ayahs"] = [a for a in x["ayahs"] if 1 <= a <= n]
         wj(p, T)
-        tp = f"tanwir/{s}.json"
+        tp = f"tanwir/{s}.json"  # (لم يعد مستخدمًا؛ يبقى للتوافق)
         if os.path.exists(os.path.join(DATA, tp)):
             W = rj(tp)
             for b in W["b"]: b["t"] = re.sub(r"[ \t]*صفحة [٠-٩\d]+[ \t]*\n?", "", b["t"]).strip()

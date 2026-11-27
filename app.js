@@ -1531,7 +1531,7 @@
   const MAX_STUDY = 10;
   const tdCache = {}, twCache = {};
   const getTD = s => tdCache[s] || (tdCache[s] = fetch("data/tadabbur/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete tdCache[s]; return null; }));
-  const getTW = s => twCache[s] || (twCache[s] = fetch("data/tanwir/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete twCache[s]; return null; }));
+  const getTW = s => twCache[s] || (twCache[s] = fetch("data/irab/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete twCache[s]; return null; }));
   const studyGet = () => store.get("study", { s: 1, a: 1, b: 7 });
   const tdProg = () => { const P = store.get("td", null); return { attempts: P && Array.isArray(P.attempts) ? P.attempts : [], learned: P && P.learned && typeof P.learned === "object" ? P.learned : {} }; };
   let SV = { phase: "pick", tab: {}, quiz: null, qi: 0, answers: [], attempt: null };
@@ -1560,14 +1560,14 @@
         <label class="sel">من الآية <select id="st-a">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${i + 1 === S.a ? " selected" : ""}>${arNum(i + 1)}</option>`).join("")}</select></label>
         <label class="sel">إلى الآية <select id="st-b">${Array.from({ length: Math.min(n, S.a + MAX_STUDY - 1) - S.a + 1 }, (_, i) => `<option value="${S.a + i}"${S.a + i === S.b ? " selected" : ""}>${arNum(S.a + i)}</option>`).join("")}</select></label>
       </div>
-      <div class="small">المرحلة ١: بطاقات تعلّم لكل آية (المعنى، الكلمات، التفسير، سبب النزول، تدبّر وعمل، لمسات لغوية، التجويد). المرحلة ٢: اختبار بنتيجة من ١٠٠: الفهم ٤٠ · التجويد ٢٠ · الحفظ ١٠ · التلاوة ٣٠.</div>
+      <div class="small">المرحلة ١: بطاقات تعلّم لكل آية (المعنى، الكلمات، التفسير، سبب النزول، تدبّر وعمل، الإعراب، التجويد). المرحلة ٢: اختبار بنتيجة من ١٠٠: الفهم ٤٠ · التجويد ٢٠ · الحفظ ١٠ · التلاوة ٣٠.</div>
       <div class="tools"><button class="btn primary" id="st-learn">📖 بدء التعلّم</button><button class="btn" id="st-quiz">📝 الاختبار مباشرة</button></div>
     </div>
     ${recent.length ? `<div class="card"><b>آخر الاختبارات</b><ul class="plist">${recent.map(t => `<li><div class="pr-top"><b>${esc(Q[t.s - 1].ar)} ${arNum(t.a)}–${arNum(t.b)}</b><span class="pill ${t.score >= 80 ? "done" : t.score >= 50 ? "wait" : "errs"}">${arNum(t.score)} / ١٠٠</span><span class="small">${esc(fmtDate(t.date))}${t.rec == null ? " · بدون تلاوة" : ""}</span></div><div class="tools"><button class="btn" data-st-open="${t.s}:${t.a}:${t.b}">فتح المقطع</button></div></li>`).join("")}</ul></div>` : ""}`;
   }
 
   /* ----- بطاقات التعلّم ----- */
-  const STABS = [["m", "المعنى"], ["g", "الكلمات"], ["s", "التفسير"], ["a", "سبب النزول"], ["d", "تدبّر وعمل"], ["l", "لمسات لغوية"], ["t", "التجويد"]];
+  const STABS = [["m", "المعنى"], ["g", "الكلمات"], ["s", "التفسير"], ["a", "سبب النزول"], ["d", "تدبّر وعمل"], ["l", "الإعراب"], ["t", "التجويد"]];
   async function learnHTML() {
     const S = studyGet(), su = Q[S.s - 1];
     const [T, TD, TW] = await Promise.all([getTafsir(S.s), getTD(S.s), getTW(S.s)]);
@@ -1601,7 +1601,7 @@
         ${G.length ? `<div class="fine-head">التوجيهات</div><ul>${G.map(g => `<li>${esc(g.t)}</li>`).join("")}</ul>` : ""}
         ${A2.length ? `<div class="fine-head">العمل بالآيات</div><ul>${A2.map(x => `<li>${esc(x.t)}</li>`).join("")}</ul>` : ""}<span class="src">تدبّر وعمل</span>`;
     }
-    if (k === "l") { const B = TW && TW.b.find(b => b.ayat.includes(a)); return B ? `${fmt(B.t)}<span class="src">التحرير والتنوير لابن عاشور${B.more ? " (مقتطف من بداية تفسير المقطع)" : ""}${B.ayat.length > 1 ? ` · يشمل الآيات ${B.ayat.map(arNum).join("، ")}` : ""}</span>` : ""; }
+    if (k === "l") { const t = TW && TW.t && TW.t[a - 1]; return t ? `${fmt(t)}<span class="src">الإعراب الميسر</span>` : ""; }
     if (k === "t") {
       const { words, W, R } = tjAnalyze(Q[s - 1].v[a - 1]); const seen = new Set();
       const rows = R.filter(r => !["silent", "shamsiyya", "idgham_l"].includes(r.rule)).filter(r => { const key = r.w + r.rule; if (seen.has(key)) return false; seen.add(key); return true; });
