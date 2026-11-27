@@ -271,6 +271,33 @@ details.dbg { margin-top: 8px; } details.dbg summary { cursor: pointer; color: v
 .gline { font-family: var(--f-naskh); font-size: 1.05rem; line-height: 1.9; max-width: 70ch; background: var(--gold-soft); border-radius: 10px; padding: 6px 12px; white-space: pre-line; }
 .gline .qq { font-family: var(--f-quran); color: var(--lapis); }
 .mline { font-family: var(--f-naskh); font-size: 1.1rem; line-height: 1.9; color: var(--muted); max-width: 70ch; }
+.juz-sep { text-align: center; font-family: var(--f-display); color: var(--lapis); background: var(--lapis-soft); padding: 6px; font-size: 1.05rem; }
+.hizb-sep { text-align: center; color: var(--gold); font-size: .9rem; padding: 4px; border-top: 1px dashed var(--line); }
+.btn.icon { padding: 5px 9px; }
+.btn.icon[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+.ayah.flash { animation: flash 1.8s; }
+@keyframes flash { 0%, 60% { background: var(--gold-soft); } 100% { background: transparent; } }
+#search-box input[type="search"] { width: 100%; font-size: 1.1rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.qres { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+.res { display: grid; gap: 2px; text-align: right; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; }
+.res .ref { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.res .rq { font-family: var(--f-quran); font-size: 1.3rem; line-height: 2; }
+.res mark { background: var(--gold-soft); color: inherit; box-shadow: inset 0 -2px 0 var(--gold); border-radius: 4px; }
+.stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--paper); border-radius: 10px; padding: 10px; text-align: center; display: grid; }
+.stat b { font-size: 1.5rem; color: var(--lapis); font-variant-numeric: tabular-nums; }
+.stat span { font-size: .8rem; color: var(--muted); }
+.meter { height: 8px; background: var(--paper); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--lapis), var(--gold)); }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plist > li { background: var(--paper); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
+.pr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.bm-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.bm-row .res { background: var(--sheet); }
+details.ayblock > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+details.ayblock[open] > summary { margin-bottom: 8px; }
+details.ayblock .card { border: 0; padding: 0; }
+.target .num { margin-left: .3em; }
 label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; justify-self: start; }
 </style>
 </head>
@@ -282,6 +309,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       <a href="#mushaf">المصحف</a>
       <a href="#tasmee">التسميع</a>
       <a href="#tajweed">التجويد</a>
+      <a href="#progress">متابعتي</a>
     </nav>
   </div>
 </header>
@@ -293,6 +321,8 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
   <section class="view" id="v-mushaf" hidden>
     <div class="controls">
       <label class="sel">السورة <select id="m-surah" class="surah-select"></select></label>
+      <label class="sel">الجزء <select id="m-juz"></select></label>
+      <button class="chip" id="m-search-btn" aria-pressed="false">🔍 بحث في القرآن</button>
       <label class="sel">حجم الخط
         <select id="m-size"><option value="1.6rem">صغير</option><option value="1.9rem" selected>متوسط</option><option value="2.4rem">كبير</option><option value="3rem">كبير جدًا</option></select>
       </label>
@@ -300,6 +330,11 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       <button class="chip" id="m-words" aria-pressed="false">إظهار معاني الكلمات تحت كل آية</button>
       <button class="chip" id="m-tj" aria-pressed="false">تلوين أحكام التجويد</button>
     </div>
+    <div class="card" id="search-box" hidden>
+      <input type="search" id="q" dir="rtl" lang="ar" placeholder="كلمة أو جزء من آية، بدون تشكيل…" autocomplete="off">
+      <div id="q-res" class="qres"></div>
+    </div>
+    <div class="note resume" id="m-wird" hidden></div>
     <div class="note resume" id="m-resume" hidden></div>
     <div class="note" id="m-audio-note" hidden></div>
     <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span class="small">الضغط على أي حرف ملوّن يعرض حكمه.</span></div>
@@ -311,7 +346,8 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
   <section class="view" id="v-tasmee" hidden>
     <div class="controls">
       <label class="sel">السورة <select id="t-surah" class="surah-select"></select></label>
-      <label class="sel">الآية <select id="t-ayah"></select></label>
+      <label class="sel">من الآية <select id="t-ayah"></select></label>
+      <label class="sel">إلى الآية <select id="t-to"></select></label>
       <button class="chip" id="t-veil" aria-pressed="false">إخفاء الآية (من الحفظ)</button>
       <button class="chip" id="t-tj" aria-pressed="true">تلوين التجويد</button>
     </div>
@@ -325,7 +361,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       </div>
       <div class="rec-box">
         <button class="btn primary big" id="live-btn">🎙 بدء التلاوة</button>
-        <div class="small">بعد الضغط، تُقرأ هذه الآية وحدها بدون استعاذة أو بسملة. يتابع «رتّل» القراءة كلمة كلمة، وعند الإنهاء يبيّن أخطاء الكلمات والتشكيل والتجويد.</div>
+        <div class="small">بعد الضغط، تُقرأ الآية (أو الآيات المختارة حتى ٢٠ آية) بدون استعاذة أو بسملة. يتابع «رتّل» القراءة كلمة كلمة، وعند الإنهاء يبيّن أخطاء الكلمات والتشكيل والتجويد لكل آية.</div>
         <label class="small upl" for="rec-file">أو رفع تسجيل صوتي جاهز</label>
         <input type="file" id="rec-file" accept="audio/*" hidden>
         <div id="rec-state" class="small" aria-live="polite"></div>
@@ -366,6 +402,11 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     </details>
   </section>
 
+  <!-- متابعتي -->
+  <section class="view" id="v-progress" hidden>
+    <div id="pg" class="view"></div>
+  </section>
+
   <!-- التجويد -->
   <section class="view" id="v-tajweed" hidden>
     <div class="note">التجويد يُتعلَّم بالسماع والتلقّي. في كل درس: قراءة القاعدة، ثم الاستماع للمثال بصوت الشيخ الحصري، ثم الترديد بعده في «وضع التلقين»، ثم تسميع الآية في قسم التسميع.</div>
@@ -379,6 +420,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
   <div class="wrap player-inner">
     <button class="btn primary" id="p-play">▶ تشغيل السورة</button>
     <select id="p-from" aria-label="بدء الاستماع من الآية"></select>
+    <select id="p-reciter" aria-label="القارئ"></select>
     <button class="btn" id="p-stop">■ إيقاف</button>
     <select id="p-rep" aria-label="عدد مرات تكرار كل آية"><option value="1">تكرار ×١</option><option value="3">تكرار ×٣</option><option value="5">تكرار ×٥</option><option value="10">تكرار ×١٠</option></select>
     <select id="p-rate" aria-label="سرعة التلاوة"><option value="0.75">سرعة بطيئة</option><option value="1" selected>سرعة عادية</option><option value="1.25">سرعة أعلى</option></select>
