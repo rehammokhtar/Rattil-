@@ -1206,6 +1206,9 @@
   function pageEndG(p) { return p < 604 ? gIdx(META.page[p][0], META.page[p][1]) - 1 : cum()[114]; }
   function wirdPlan(W) {
     if (W.plan && W.plan.d === today() && W.plan.goal === W.goal) return W.plan;
+    if (W.plan && W.plan.d === today() && W.pos < W.plan.to) { // تغيّر الهدف اليوم: يُعاد الحساب من بداية ورد اليوم
+      const p1 = Math.min(604, W.plan.p0 + W.goal - 1 + (W.plan.extra || 0)); W.plan = { ...W.plan, goal: W.goal, p1, to: pageEndG(p1) }; store.set("wird", W); return W.plan;
+    }
     const from = Math.min(W.pos + 1, cum()[114]), [fs, fa] = fromG(from), p0 = pageOf(fs, fa), p1 = Math.min(604, p0 + W.goal - 1);
     W.plan = { d: today(), goal: W.goal, from, to: pageEndG(p1), p0, p1 }; store.set("wird", W); return W.plan;
   }
@@ -1226,7 +1229,7 @@
       return `<div class="wpage"><div class="wphead">صفحة ${arNum(pg.p)} · الجزء ${arNum(juzOf(fs, fa))}</div><div class="wptext">${txt}</div>
         <div class="tools"><button class="btn" data-wplay="${pg.g0}:${pg.g1}">▶ استماع الصفحة</button>${pg.g1 <= W.pos ? `<span class="pill done">✓ مقروءة</span>` : `<button class="btn" data-wdone="${pg.g1}">📍 وصلت لنهاية الصفحة</button>`}</div></div>`;
     }).join("");
-    return `<div class="wreader">${body}<div class="tools"><button class="btn primary" data-wdone="${plan.to}">✓ أنهيت ورد اليوم</button><button class="btn ghost" id="pg-read-close">إغلاق</button></div></div>`;
+    return `<div class="wreader">${body}<div class="tools"><button class="btn primary" data-wdone="${plan.to}">✓ أنهيت ورد اليوم</button>${plan.p1 < 604 ? `<button class="btn" data-wmore="1">➕ صفحة إضافية</button>` : ""}<button class="btn ghost" id="pg-read-close">إغلاق</button></div></div>`;
   }
   // تشغيل مدى من الآيات قد يعبر أكثر من سورة
   function playG(g0, g1) {
@@ -1274,7 +1277,7 @@
         <div class="meter"><i style="width:${Math.min(100, 100 * done / W.goal)}%"></i></div>
         <div class="small">${W.pos ? `آخر موضع: سورة ${esc(Q[ps - 1].ar)}، الآية ${arNum(pa)} (صفحة ${arNum(pageOf(ps, pa))}، الجزء ${arNum(juzOf(ps, pa))}).` : ""} ${left ? `بهذا الهدف تنتهي الختمة بعد حوالي ${arNum(daysLeft)} ${daysLeft === 1 ? "يوم" : "يومًا"}.` : "ختمة مكتملة. تقبّل الله!"}</div>
         ${planHTML}
-        <div class="tools">${plan ? `<button class="btn primary" id="pg-read">📖 قراءة ورد اليوم هنا</button>` : ""}<button class="btn" id="pg-go">فتح الموضع في المصحف</button><button class="btn ghost" id="pg-new">بدء ختمة جديدة</button></div>
+        <div class="tools">${plan ? `<button class="btn primary" id="pg-read">📖 قراءة ورد اليوم هنا</button>${plan.p1 < 604 ? `<button class="btn" data-wmore="1">➕ صفحة إضافية اليوم</button>` : ""}` : ""}<button class="btn" id="pg-go">فتح الموضع في المصحف</button><button class="btn ghost" id="pg-new">بدء ختمة جديدة</button></div>
         <div id="pg-reader"></div>`
       : `<div class="small">بعد بدء الختمة، يُضغط في المصحف على 📍 «وصلت هنا» تحت آخر آية تقرؤها في كل مرة. يحسب «رتّل» الصفحات ويحفظ موضعك.</div>
         <div class="tools"><button class="btn primary" id="pg-start">بدء الختمة من الفاتحة</button></div>`}
@@ -1311,6 +1314,14 @@
     if (t.id === "pg-start") { W.start = today(); W.pos = 0; store.set("wird", W); renderProgress(); return; }
     if (t.id === "pg-read") { const R = $("#pg-reader"); if (R.innerHTML) { R.innerHTML = ""; return; } R.innerHTML = wirdReaderHTML(wirdPlan(W)); R.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
     if (t.id === "pg-read-close") { $("#pg-reader").innerHTML = ""; return; }
+    if (t.dataset.wmore) {
+      // زيادة ورد اليوم صفحة دون تغيير الهدف اليومي
+      const P2 = wirdPlan(W); if (P2.p1 >= 604) return;
+      P2.p1++; P2.to = pageEndG(P2.p1); P2.extra = (P2.extra || 0) + 1; W.plan = P2; store.set("wird", W);
+      await renderProgress(); const R = $("#pg-reader"); R.innerHTML = wirdReaderHTML(wirdPlan(wirdGet()));
+      const pgs = R.querySelectorAll(".wpage"); if (pgs.length) pgs[pgs.length - 1].scrollIntoView({ block: "start", behavior: "smooth" });
+      toast(`أُضيفت صفحة ${arNum(P2.p1)} إلى ورد اليوم.`); return;
+    }
     if (t.dataset.wplay) { const [g0, g1] = t.dataset.wplay.split(":").map(Number); playG(g0, g1); return; }
     if (t.dataset.wdone) {
       const g = +t.dataset.wdone, [s1, a1] = fromG(g); if (g > W.pos) setWird(s1, a1, true);
