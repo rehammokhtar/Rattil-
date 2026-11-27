@@ -88,7 +88,7 @@
     if (P.mode !== "idle") { stopAll(); return; }
     play(state.surah, Math.max(0, (+$("#p-from").value || 1) - 1), { continuous: true });
   });
-  $("#p-stop").addEventListener("click", () => { if (typeof stopNarration === "function" && NARR) stopNarration(); else stopAll(); });
+  $("#p-stop").addEventListener("click", () => { if (TFR) { stopAll(); stopTfa(); return; } if (NARR) stopNarration(); else stopAll(); });
   $("#p-rate").addEventListener("change", e => { audio.playbackRate = +e.target.value; });
   $("#p-talqeen").addEventListener("click", e => { P.tqRestore = null; P.talqeen = !P.talqeen; e.currentTarget.setAttribute("aria-pressed", P.talqeen); });
 
@@ -1571,7 +1571,8 @@
     const S = studyGet(), su = Q[S.s - 1];
     const [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]);
     const L = tdProg().learned;
-    let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 بدء الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button></div>
+    let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 بدء الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button><button class="btn" id="st-tfa">🎧 التلاوة مع التفسير الصوتي</button></div>
+      <div id="st-tfabox"></div>
       <div class="card"><b>سورة ${esc(su.ar)} · الآيات ${arNum(S.a)}–${arNum(S.b)}</b><div class="meter"><i style="width:${100 * countLearned(S) / (S.b - S.a + 1)}%"></i></div><div class="small">فهمت ${arNum(countLearned(S))} من ${arNum(S.b - S.a + 1)} آيات</div></div>`;
     for (let a = S.a; a <= S.b; a++) {
       const k = SV.tab[a] || "m", done = L[S.s + ":" + a];
@@ -1584,6 +1585,40 @@
       </div>`;
     }
     return html;
+  }
+  /* ===== التفسير الميسر صوتيًا (مجمع الملك فهد، بصوت د. علي عطيف، عبر IslamHouse): ملف لكل آية ===== */
+  const TFA = { 1: "alfatihah", 2: "albaqarah", 3: "alimran", 4: "annisa", 5: "almaidah", 6: "alanam", 7: "alaraf", 8: "alanfal", 9: "attaubah", 10: "yunus", 11: "hud", 12: "yusuf", 13: "arrad", 14: "ibrahim", 15: "alhijr", 16: "annahl", 17: "alisraa", 18: "alkahf", 19: "maryam", 20: "taha", 21: "alanbiya", 22: "alhajj", 23: "almuminun", 24: "annur", 25: "alfurqan", 26: "ashshuara", 27: "annaml", 28: "alqasas", 29: "alankabut", 30: "arrum" };
+  // الفاتحة: الملف ١ الاستعاذة، و٢ التعريف بالسورة، ثم الآيات
+  const tfaURL = (s, a) => { const g = TFA[s]; return s === 1 ? `https://d1.islamhouse.com/data/ar/ih_sounds/group/tafceer-moyassr-ayat/ar-001-${g}/ar-${pad2(a + 2)}-tafceer-${g}.mp3` : `https://d1.islamhouse.com/data/ar/ih_sounds/group/tafceer-moyassr-ayat/ar-${pad3(s)}-${g}/ar-${pad3(a)}-tafceer-${g}.mp3`; };
+  const tfaAudio = new Audio(); let TFR = null;
+  function markTfa(a) { document.querySelectorAll(".stcard").forEach(c => c.classList.toggle("narr", +c.dataset.sa === a)); const el = document.querySelector(`.stcard[data-sa="${a}"]`); if (el && a) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
+  function stopTfa(msg) { TFR = null; tfaAudio.pause(); markTfa(0); const el = $("#tfa-now"); if (el) el.textContent = msg || ""; }
+  function tfaBoxHTML(S) {
+    if (!TFA[S.s]) return `<div class="card"><b>🎧 التلاوة مع التفسير الصوتي</b><div class="small">التفسير الصوتي متاح حاليًا من الفاتحة إلى سورة الروم فقط، حسب ما نشره المصدر حتى الآن. ستُضاف باقي السور عند نشرها.</div></div>`;
+    return `<div class="card"><b>🎧 التلاوة مع التفسير الصوتي</b>
+      <div class="small">لكل آية: تلاوة الشيخ، ثم تفسيرها من «التفسير الميسر» بصوت د. علي محمد عطيف (إنتاج مجمع الملك فهد لطباعة المصحف الشريف، عبر IslamHouse).</div>
+      <div class="tools"><button class="btn primary" id="tfa-go">▶ تشغيل</button><button class="btn" id="tfa-next">⏭ الآية التالية</button><button class="btn ghost" id="tfa-stop">■ إيقاف</button></div>
+      <div class="small" id="tfa-now"></div></div>`;
+  }
+  function startTfa(from) {
+    const S = studyGet(); if (!TFA[S.s]) return;
+    stopNarration(); stopTfa();
+    const my = TFR = { a: Math.max(S.a, from || S.a) };
+    const now = t => { const el = $("#tfa-now"); if (el) el.textContent = t; };
+    const step = () => {
+      if (TFR !== my) return;
+      if (my.a > S.b) { stopTfa("انتهى ✓"); return; }
+      const cur = my.a++; markTfa(cur); now(`الآية ${arNum(cur)}: تلاوة الشيخ…`);
+      const tafsir = () => {
+        if (TFR !== my) return; now(`الآية ${arNum(cur)}: التفسير…`);
+        let done = false; const fin = ok => { if (done || TFR !== my) return; done = true; if (!ok) toast("تعذّر تشغيل تفسير هذه الآية؛ الانتقال للآية التالية."); setTimeout(step, 400); };
+        tfaAudio.onended = () => fin(true); tfaAudio.onerror = () => fin(false);
+        tfaAudio.src = tfaURL(S.s, cur); tfaAudio.play().catch(() => fin(false));
+      };
+      play(S.s, cur - 1, { reps: 1, onEnd: tafsir, onErr: tafsir });
+    };
+    my.next = () => { if (TFR !== my) return; tfaAudio.pause(); stopAll(); TFR = my; step(); };
+    step();
   }
   function countLearned(S) { const L = tdProg().learned; let n = 0; for (let a = S.a; a <= S.b; a++) if (L[S.s + ":" + a]) n++; return n; }
   async function studyBody(s, a, k, T, TD) {
@@ -1733,9 +1768,13 @@
     const S = studyGet();
     if (t.id === "st-learn") { SV.phase = "learn"; renderStudy(); window.scrollTo(0, 0); return; }
     if (t.id === "st-quiz" || t.id === "st-again") { startQuiz(); return; }
-    if (t.id === "st-back") { stopNarration(); SV.phase = "pick"; renderStudy(); return; }
-    if (t.id === "st-play") { stopNarration(); play(S.s, S.a - 1, { continuous: true, reps: 1, until: S.b }); return; }
-    if (t.dataset.stplay) { stopNarration(); play(S.s, +t.dataset.stplay - 1, { reps: 1 }); return; }
+    if (t.id === "st-back") { stopTfa(); stopNarration(); SV.phase = "pick"; renderStudy(); return; }
+    if (t.id === "st-tfa") { const b = $("#st-tfabox"); if (b.innerHTML) { stopTfa(); b.innerHTML = ""; } else b.innerHTML = tfaBoxHTML(S); return; }
+    if (t.id === "tfa-go") { startTfa(); return; }
+    if (t.id === "tfa-next") { if (TFR) TFR.next(); return; }
+    if (t.id === "tfa-stop") { stopAll(); stopTfa(); return; }
+    if (t.id === "st-play") { stopTfa(); stopNarration(); play(S.s, S.a - 1, { continuous: true, reps: 1, until: S.b }); return; }
+    if (t.dataset.stplay) { stopTfa(); stopNarration(); play(S.s, +t.dataset.stplay - 1, { reps: 1 }); return; }
     if (t.dataset.stOpen) { const [s, a, b] = t.dataset.stOpen.split(":").map(Number); store.set("study", { s, a, b }); SV.phase = "learn"; renderStudy(); return; }
     if (t.dataset.stdone) { const P = tdProg(), k = S.s + ":" + t.dataset.stdone; if (P.learned[k]) delete P.learned[k]; else P.learned[k] = 1; store.set("td", P); SV.phase = "learn"; renderStudy(); return; }
     if (t.dataset.stab) { const card = t.closest("[data-sa]"), a = +card.dataset.sa; SV.tab[a] = t.dataset.stab; card.querySelectorAll("[data-stab]").forEach(b => b.setAttribute("aria-selected", b === t)); const [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]); card.querySelector(".stbody").innerHTML = await studyBody(S.s, a, t.dataset.stab, T, TD); return; }
