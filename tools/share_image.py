@@ -55,7 +55,6 @@ b3 = d.textbbox((R, iy), seg1, font=f22, anchor="rs", direction="rtl", language=
 d.line([(ix - 9, iy - 14), (ix - 9, iy + 2), (ix + 9, iy + 2), (ix + 9, iy - 14)], fill=INK, width=3)
 d.line([(ix, iy - 24), (ix, iy - 6)], fill=INK, width=3); d.line([(ix - 6, iy - 18), (ix, iy - 24), (ix + 6, iy - 18)], fill=INK, width=3)
 T((ix - 22, iy), seg2, f22, INK)
-d.text((W // 2 + 90, H - 18), "rehammokhtar.github.io/Rattil-", font=F(plex, 26), fill=LAPIS, anchor="ms")
 # رمز QR للرابط
 qr = Image.open("icons/qr.png").convert("RGB").resize((170, 170), Image.NEAREST)
 d.rounded_rectangle([28, top + 30, 28 + 190, top + 30 + 190], radius=14, fill=WHITE)
