@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رتّل</title>
+<meta name="description" content="رتّل: تعلّم القرآن بالعربية — المصحف والتفسير وتلوين التجويد، والاستماع للحصري، والتسميع بالميكروفون مع تصحيح آلي للكلمات والتشكيل والتجويد.">
+<meta name="theme-color" content="#1f4f8f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* Layout: مكتب مصحف مذهّب — لازوردي وذهبي على ورق بارد؛ عمود قراءة واحد، شريط أقسام بالأعلى، ومشغّل التلاوة ثابت بالأسفل. */
+:root {
+  --tj-g: #15803d;
+  --tj-m: #c2410c;
+  --tj-M: #b91c1c;
+  --tj-q: #1d4ed8;
+  --tj-s: #8a929b;
+  --tj-t: #7c3aed;
+  --paper: #f4f5f1;
+  --sheet: #ffffff;
+  --ink: #1b2026;
+  --muted: #5b646e;
+  --line: #dde1da;
+  --lapis: #1f4f8f;
+  --lapis-soft: #e5ecf6;
+  --on-lapis: #ffffff;
+  --gold: #9c7718;
+  --gold-soft: #f6efd8;
+  --good: #1f6b45;
+  --good-soft: #e1f1e7;
+  --warn: #9a5a00;
+  --warn-soft: #fbecd2;
+  --bad: #a3372f;
+  --bad-soft: #f8e4e2;
+  --f-quran: "Amiri Quran", "Amiri", "Noto Naskh Arabic", serif;
+  --f-naskh: "Amiri", "Noto Naskh Arabic", serif;
+  --f-ui: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --f-display: "Reem Kufi", "IBM Plex Sans Arabic", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --tj-g: #4ade80; --tj-m: #fb923c; --tj-M: #f87171; --tj-q: #7aa7ff; --tj-s: #7d8792; --tj-t: #c4a5ff;
+  --paper: #10151c; --sheet: #171e27; --ink: #e8ebee; --muted: #9ca7b2; --line: #2a3440;
+  --lapis: #8fb4ec; --lapis-soft: #1c2a3d; --on-lapis: #0f1620; --gold: #d8b45a; --gold-soft: #2b2617;
+  --good: #6fcf9a; --good-soft: #16301f; --warn: #f0b45c; --warn-soft: #33260f; --bad: #f08f86; --bad-soft: #3a1d1b; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --tj-g: #4ade80; --tj-m: #fb923c; --tj-M: #f87171; --tj-q: #7aa7ff; --tj-s: #7d8792; --tj-t: #c4a5ff;
+  --paper: #10151c; --sheet: #171e27; --ink: #e8ebee; --muted: #9ca7b2; --line: #2a3440;
+  --lapis: #8fb4ec; --lapis-soft: #1c2a3d; --on-lapis: #0f1620; --gold: #d8b45a; --gold-soft: #2b2617;
+  --good: #6fcf9a; --good-soft: #16301f; --warn: #f0b45c; --warn-soft: #33260f; --bad: #f08f86; --bad-soft: #3a1d1b; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { direction: rtl; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.7; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sheet); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
+a { color: var(--lapis); }
+
+.wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--sheet); border-bottom: 1px solid var(--line); }
+.bar-inner { display: flex; align-items: center; gap: 14px; padding-block: 8px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-left: auto; }
+.brand b { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; color: var(--lapis); }
+.brand span { font-family: var(--f-naskh); color: var(--gold); font-size: .95rem; }
+nav.tabs { display: flex; gap: 4px; background: var(--paper); padding: 4px; border-radius: 10px; border: 1px solid var(--line); }
+nav.tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: .92rem; padding: 4px 14px; border-radius: 7px; }
+nav.tabs a[aria-current="page"] { background: var(--sheet); color: var(--lapis); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+main { padding-block: 20px 140px; }
+.view { display: grid; gap: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+label.sel { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+select { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; max-width: 100%; }
+.surah-select { width: 230px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--sheet); border-radius: 999px; padding: 5px 14px; font-size: .88rem; font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--lapis-soft); border-color: var(--lapis); color: var(--lapis); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 5px 12px; font-size: .88rem; font-weight: 600; }
+.btn.primary { background: var(--lapis); border-color: var(--lapis); color: var(--on-lapis); }
+.btn.primary[aria-pressed="true"] { background: var(--lapis); color: var(--on-lapis); }
+.btn.ghost { background: transparent; }
+.btn[aria-pressed="true"] { background: var(--lapis-soft); border-color: var(--lapis); color: var(--lapis); }
+.small { font-size: .82rem; color: var(--muted); }
+.note { background: var(--lapis-soft); border-radius: 12px; padding: 12px 16px; font-size: .92rem; }
+.note.warn { background: var(--warn-soft); }
+
+/* رأس السورة */
+.surah-head { text-align: center; padding: 22px 16px 16px; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; position: relative; overflow: hidden; }
+.surah-head::before, .surah-head::after { content: ""; position: absolute; left: 0; right: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--gold) 0 10px, transparent 10px 14px, var(--lapis) 14px 18px, transparent 18px 22px); opacity: .55; }
+.surah-head::before { top: 0; } .surah-head::after { bottom: 0; }
+.surah-head .ar { font-family: var(--f-quran); font-size: 2.3rem; line-height: 1.6; color: var(--lapis); }
+.surah-head .meta { color: var(--muted); font-size: .9rem; }
+.basmala { font-family: var(--f-quran); font-size: 1.7rem; padding-top: 4px; }
+
+/* الآيات */
+.ayat { display: grid; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; }
+.ayah { padding: 16px 18px; border-top: 1px solid var(--line); display: grid; gap: 8px; scroll-margin-top: 90px; transition: background .25s; }
+.ayah:first-child { border-top: 0; }
+.ayah.playing { background: var(--gold-soft); }
+.ayah .q { font-family: var(--f-quran); font-size: var(--qsize, 1.9rem); line-height: 2.2; }
+.num { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-inline: .2em; border-radius: 50%; border: 1.5px solid var(--gold); color: var(--gold); background: var(--gold-soft); font-family: var(--f-naskh); font-size: .58em; line-height: 1; vertical-align: middle; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.badge { font-size: .74rem; font-weight: 700; color: var(--gold); background: var(--gold-soft); border-radius: 999px; padding: 1px 9px; }
+
+/* لوحة التفسير */
+.panel { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); overflow: hidden; }
+.ptabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: var(--sheet); }
+.ptabs button { border: 0; background: none; padding: 8px 14px; font-size: .88rem; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+.ptabs button[aria-selected="true"] { color: var(--lapis); border-bottom-color: var(--lapis); }
+.pbody { padding: 14px 16px; font-family: var(--f-naskh); font-size: 1.12rem; line-height: 2; white-space: pre-line; max-width: 70ch; }
+.pbody .src { display: block; font-family: var(--f-ui); font-size: .78rem; color: var(--muted); margin-top: 8px; white-space: normal; }
+.pbody .qq { font-family: var(--f-quran); color: var(--lapis); }
+.pbody .occ + .occ { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+
+/* المشغّل */
+.player { position: fixed; inset: auto 0 0 0; z-index: 6; background: var(--sheet); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .06); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.player-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-block: 8px; }
+.player .now { margin-left: auto; font-size: .88rem; min-width: 0; flex: 1 1 100%; }
+.player .now:empty { display: none; }
+.player select { padding: 5px 8px; font-size: .85rem; }
+.player .now b { font-family: var(--f-naskh); }
+.turn { font-weight: 700; color: var(--gold); }
+
+/* التسميع */
+.card { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; }
+.target { font-family: var(--f-quran); font-size: 1.9rem; line-height: 2.2; }
+.target .w { border-radius: 6px; padding: 0 .08em; }
+.target.veiled .w { color: transparent; background: var(--paper); box-shadow: inset 0 -2px 0 var(--line); }
+.w.ok { background: var(--good-soft); color: var(--good); }
+.w.miss { background: var(--bad-soft); color: var(--bad); text-decoration: underline wavy; }
+.w.sub { background: var(--warn-soft); color: var(--warn); }
+.target.veiled .w.ok, .target.veiled .w.miss, .target.veiled .w.sub { box-shadow: none; }
+.target.veiled .w.ok { color: var(--good); background: var(--good-soft); }
+.target.veiled .w.miss { color: var(--bad); background: var(--bad-soft); }
+.target.veiled .w.sub { color: var(--warn); background: var(--warn-soft); }
+.mic { width: 72px; height: 72px; border-radius: 50%; border: 0; background: var(--lapis); color: var(--on-lapis); display: grid; place-items: center; }
+.mic.on { background: var(--bad); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--bad) 20%, transparent); } }
+.heard { font-family: var(--f-naskh); font-size: 1.2rem; min-height: 2em; color: var(--muted); }
+textarea { width: 100%; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-family: var(--f-naskh); font-size: 1.25rem; line-height: 1.8; resize: vertical; }
+.steps { margin: 0; padding-inline-start: 1.3em; display: grid; gap: 2px; }
+.help summary { cursor: pointer; color: var(--lapis); font-weight: 600; }
+.help ul { margin: 6px 0 0; padding-inline-start: 1.3em; display: grid; gap: 6px; }
+.result { display: grid; gap: 8px; }
+.result-score { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 5px; vertical-align: middle; }
+.legend .l1::before { background: var(--good); } .legend .l2::before { background: var(--warn); } .legend .l3::before { background: var(--bad); }
+.fixlist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fixlist li { background: var(--paper); border-radius: 8px; padding: 6px 12px; }
+.fixlist .qq { font-family: var(--f-quran); font-size: 1.25rem; }
+
+/* التجويد */
+.lessons { display: grid; gap: 14px; }
+.lesson { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.lesson > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; align-items: center; gap: 12px; }
+.lesson > summary::-webkit-details-marker { display: none; }
+.lesson > summary h3 { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: 1.2rem; }
+.lesson > summary .small { margin-right: auto; }
+.lesson[open] > summary { border-bottom: 1px solid var(--line); }
+.lesson-body { padding: 14px 18px; display: grid; gap: 12px; }
+.rule { display: grid; gap: 4px; border-right: 3px solid var(--gold); padding-right: 12px; }
+.rule b { font-size: 1rem; }
+.rule .ex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rule .ex .qq { font-family: var(--f-quran); font-size: 1.45rem; line-height: 2; }
+.rule .ex mark { background: var(--gold-soft); color: inherit; border-radius: 4px; box-shadow: inset 0 -2px 0 var(--gold); }
+.letters { font-family: var(--f-naskh); font-size: 1.15rem; letter-spacing: .15em; color: var(--lapis); }
+
+.loading { padding: 40px 0; text-align: center; color: var(--muted); }
+footer { color: var(--muted); font-size: .8rem; padding-block: 10px 20px; }
+
+/* التجويد الملوّن */
+.tj { cursor: pointer; }
+.tj-g { color: var(--tj-g); } .tj-m { color: var(--tj-m); } .tj-M { color: var(--tj-M); }
+.tj-q { color: var(--tj-q); } .tj-s { color: var(--tj-s); } .tj-t { color: var(--tj-t); }
+.tj-z { text-decoration: underline dotted var(--tj-g); text-underline-offset: .35em; }
+.tj-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.tj-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tj-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.tj-tip { background: var(--gold-soft); border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
+.tj-tip b { margin-left: 6px; }
+/* التسجيل والمراجعة */
+.rec-box { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.btn.big { font-size: 1.05rem; padding: 10px 18px; justify-self: start; }
+label.btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+.rv-ayah .w.a-err { background: var(--bad-soft); box-shadow: inset 0 -3px 0 var(--bad); }
+.marks.auto li { align-items: baseline; }
+.ph { font-family: var(--f-naskh); font-size: 1.1rem; }
+.good-msg { color: var(--good); font-weight: 700; }
+.fine-head { font-weight: 700; display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.marks.fine li { border-right-color: var(--warn); background: var(--warn-soft); }
+.marks.fine .fi { flex: 1 1 100%; }
+.rv-ayah .w.f-err { box-shadow: inset 0 -3px 0 var(--warn); }
+.rv-ayah .w.a-err.f-err { box-shadow: inset 0 -3px 0 var(--bad); }
+details.alt > summary { cursor: pointer; font-weight: 600; color: var(--lapis); }
+details.alt[open] { gap: 12px; }
+.rec-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+label.btn { cursor: pointer; }
+.subs { display: grid; gap: 8px; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; text-align: right; width: 100%; }
+.sub .t { font-weight: 700; margin-left: auto; }
+.sub .t span { font-family: var(--f-naskh); font-weight: 400; }
+.pill { font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+.pill.wait { background: var(--warn-soft); color: var(--warn); }
+.pill.done { background: var(--good-soft); color: var(--good); }
+.pill.errs { background: var(--bad-soft); color: var(--bad); }
+.rv-ayah { font-family: var(--f-quran); font-size: 1.9rem; line-height: 2.3; }
+.rv-ayah .w { border-radius: 6px; padding: 0 .06em; }
+.rv-ayah.marking .w { cursor: pointer; outline: 1px dashed var(--line); }
+.rv-ayah .w.t-err { background: var(--bad-soft); box-shadow: inset 0 -3px 0 var(--bad); }
+.rv-ayah .w.s-err { box-shadow: inset 0 -3px 0 var(--warn); }
+.rv-ayah .w.sel { outline: 2px solid var(--lapis); }
+audio { width: 100%; max-width: 420px; }
+.checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.checks li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: var(--paper); border-radius: 10px; padding: 8px 12px; }
+.checks .qq { font-family: var(--f-quran); font-size: 1.35rem; line-height: 1.9; }
+.checks .rn { font-weight: 700; }
+.checks .tip { flex: 1 1 100%; font-size: .85rem; color: var(--muted); }
+.checks .acts { margin-right: auto; display: flex; gap: 6px; }
+.btn.okb[aria-pressed="true"] { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.btn.errb[aria-pressed="true"] { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.marks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.marks li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; border-right: 3px solid var(--bad); background: var(--bad-soft); border-radius: 8px; padding: 6px 12px; }
+.marks .qq { font-family: var(--f-quran); font-size: 1.3rem; }
+.types { display: flex; flex-wrap: wrap; gap: 6px; }
+input[type="text"] { width: 100%; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 1rem; }
+.err-msg { color: var(--bad); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .ayah { padding: 14px; }
+  .brand span { display: none; }
+  nav.tabs { width: 100%; }
+  nav.tabs a { flex: 1; text-align: center; padding: 4px 6px; }
+  .surah-select { width: 100%; }
+  .controls label.sel:first-child { flex: 1 1 100%; }
+  .target { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* موقع مستقل */
+#live-btn.on { background: var(--bad); border-color: var(--bad); color: #fff; animation: pulse 1.2s infinite; }
+.target.listening .w.done { color: var(--good); }
+.target.listening .w.cur { background: var(--gold-soft); box-shadow: inset 0 -3px 0 var(--gold); }
+.target .w.live-err { background: var(--bad-soft); box-shadow: inset 0 -3px 0 var(--bad); }
+label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; justify-self: start; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap bar-inner">
+    <div class="brand"><b>رتّل</b><span>﴿وَرَتِّلِ ٱلۡقُرۡءَانَ تَرۡتِيلًا﴾</span></div>
+    <nav class="tabs" aria-label="الأقسام">
+      <a href="#mushaf">المصحف</a>
+      <a href="#tasmee">التسميع</a>
+      <a href="#tajweed">التجويد</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="loading" class="loading">جارٍ تحميل المصحف…</div>
+
+  <!-- المصحف -->
+  <section class="view" id="v-mushaf" hidden>
+    <div class="controls">
+      <label class="sel">السورة <select id="m-surah" class="surah-select"></select></label>
+      <label class="sel">حجم الخط
+        <select id="m-size"><option value="1.6rem">صغير</option><option value="1.9rem" selected>متوسط</option><option value="2.4rem">كبير</option><option value="3rem">كبير جدًا</option></select>
+      </label>
+      <button class="chip" id="m-meaning" aria-pressed="false">إظهار المعنى تحت كل آية</button>
+      <button class="chip" id="m-tj" aria-pressed="false">تلوين أحكام التجويد</button>
+    </div>
+    <div class="note" id="m-audio-note" hidden></div>
+    <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span class="small">اضغطي على أي حرف ملوّن لمعرفة حكمه.</span></div>
+    <div class="surah-head" id="m-head"></div>
+    <div class="ayat" id="m-ayat"></div>
+  </section>
+
+  <!-- التسميع -->
+  <section class="view" id="v-tasmee" hidden>
+    <div class="controls">
+      <label class="sel">السورة <select id="t-surah" class="surah-select"></select></label>
+      <label class="sel">الآية <select id="t-ayah"></select></label>
+      <button class="chip" id="t-veil" aria-pressed="false">إخفاء الآية (من الحفظ)</button>
+      <button class="chip" id="t-tj" aria-pressed="true">تلوين التجويد</button>
+    </div>
+    <div class="card">
+      <div class="target" id="t-target"></div>
+      <div class="tj-tip" id="t-tip" hidden></div>
+      <div class="tools">
+        <button class="btn" id="t-listen">▶ اسمعي الشيخ</button>
+        <button class="btn" id="t-prev">الآية السابقة</button>
+        <button class="btn" id="t-next">الآية التالية</button>
+      </div>
+      <div class="rec-box">
+        <button class="btn primary big" id="live-btn">🎙 ابدئي التلاوة</button>
+        <div class="small">اضغطي، ثم اقرئي هذه الآية وحدها بدون استعاذة أو بسملة. يتابعك «رتّل» كلمة كلمة، وعند الإنهاء يبيّن أخطاء الكلمات والتشكيل والتجويد.</div>
+        <label class="small upl" for="rec-file">أو ارفعي تسجيلًا صوتيًا جاهزًا</label>
+        <input type="file" id="rec-file" accept="audio/*" hidden>
+        <div id="rec-state" class="small" aria-live="polite"></div>
+      </div>
+    </div>
+    <div id="rv-detail" class="view" hidden></div>
+    <div id="rv-list-wrap" class="view">
+      <h2>سجل تلاواتي</h2>
+      <div class="subs" id="rv-list"></div>
+    </div>
+    <details class="card alt" hidden>
+      <summary>طريقة بديلة سريعة: التسميع بلوحة المفاتيح (تقارن الكلمات فقط)</summary>
+    <div class="card" id="t-mic-card" style="justify-items:center;text-align:center" hidden>
+      <button class="mic" id="t-mic" aria-label="ابدأ التلاوة">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <div id="t-state" class="small">اضغط على الميكروفون وابدأ التلاوة، ثم اضغط مرة أخرى عند الانتهاء.</div>
+      <div class="heard" id="t-heard" aria-live="polite"></div>
+    </div>
+    <div class="card" id="t-kb">
+      <b id="t-kb-title">التسميع من الجوال بميكروفون لوحة المفاتيح</b>
+      <ol class="steps">
+        <li>اضغطي داخل المربع بالأسفل لتظهر لوحة المفاتيح.</li>
+        <li>اضغطي على أيقونة الميكروفون 🎙 في لوحة المفاتيح، واقرئي الآية بصوت واضح.</li>
+        <li>اضغطي «صحّحي قراءتي».</li>
+      </ol>
+      <textarea id="t-typed" rows="3" dir="rtl" lang="ar" placeholder="ستظهر قراءتك هنا…"></textarea>
+      <div class="tools"><button class="btn primary" id="t-check">صحّحي قراءتي</button><button class="btn" id="t-clear">مسح</button></div>
+      <details class="help small"><summary>الميكروفون لا يظهر أو يكتب بالإنجليزية؟</summary>
+        <ul>
+          <li><b>آيفون:</b> الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← إضافة لوحة مفاتيح جديدة ← العربية. وفي نفس الصفحة فعّلي «تمكين الإملاء». قبل القراءة بدّلي إلى لوحة المفاتيح العربية بزر الكرة 🌐 ثم اضغطي الميكروفون.</li>
+          <li><b>أندرويد (Gboard):</b> من إعدادات Gboard ← اللغات ← إضافة لوحة مفاتيح ← العربية. ثم بدّلي إليها بزر الكرة 🌐 أو بالضغط المطوّل على زر المسافة، واضغطي الميكروفون.</li>
+          <li>الإملاء الصوتي يكتب الكلمات بدون تشكيل، وهذا طبيعي؛ «رتّل» يقارن الكلمات بدون التشكيل.</li>
+        </ul>
+      </details>
+    </div>
+      <div class="card result" id="t-result" hidden></div>
+    </details>
+  </section>
+
+  <!-- التجويد -->
+  <section class="view" id="v-tajweed" hidden>
+    <div class="note">التجويد يُتعلَّم بالسماع والتلقّي. في كل درس: اقرأ القاعدة، ثم استمع للمثال بصوت الشيخ الحصري، ثم شغّل «وضع التلقين» لتردد بعده، ثم سمّع الآية في قسم التسميع.</div>
+    <div class="lessons" id="lessons"></div>
+  </section>
+
+  <footer>النص القرآني: الرسم العثماني من موسوعة القرآن الكريم (QuranEnc). التلاوة: الشيخ محمود خليل الحصري (مرتّل) من everyayah.com. المعنى: «المختصر في تفسير القرآن الكريم». معاني الكلمات: «الميسر في غريب القرآن». التفسير: السعدي. أسباب النزول: «صحيح أسباب النزول» لإبراهيم محمد العلي. التصحيح الآلي: محرّك Tilawa مفتوح المصدر (رخصة MIT، والنموذج برخصة CC BY 4.0). تسجيلاتك تبقى على جهازك ولا تُرسل لأي جهة.</footer>
+</main>
+
+<div class="player" id="player" hidden>
+  <div class="wrap player-inner">
+    <button class="btn primary" id="p-play">▶ تشغيل السورة</button>
+    <button class="btn" id="p-stop">■ إيقاف</button>
+    <select id="p-rep" aria-label="عدد مرات تكرار كل آية"><option value="1">تكرار ×١</option><option value="3">تكرار ×٣</option><option value="5">تكرار ×٥</option><option value="10">تكرار ×١٠</option></select>
+    <select id="p-rate" aria-label="سرعة التلاوة"><option value="0.75">سرعة بطيئة</option><option value="1" selected>سرعة عادية</option><option value="1.25">سرعة أعلى</option></select>
+    <button class="btn" id="p-talqeen" aria-pressed="false" title="يقرأ الشيخ الآية ثم يتوقف لتردد بعده">وضع التلقين</button>
+    <div class="now" id="p-now"></div>
+  </div>
+</div>
+
+
+<script src="tajweed.js"></script>
+<script src="app.js"></script>
+<script type="module" src="engine/tilawa.bundle.mjs"></script>
+</body>
+</html>
