@@ -799,7 +799,8 @@
     try { let anyMem = false; for (let k = a; k <= b; k++) if (isMem(s, k)) anyMem = true; if (auto && auto.locked && auto.mistakes.filter(m => m.cls !== "added_word").length <= Math.max(1, b - a) && anyMem) markReviewed(s); } catch {}
     try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: "tasmee", title: "تسميع آية", event: true }); } catch {}
     const url = URL.createObjectURL(blob);
-    RV.local = { id: "local", surah: s, ayah: a, to: b, url, createdAt: Date.now(), self: {}, auto };
+    const studyBack = studyRecitationDone(s, a, b, auto);
+    RV.local = { id: "local", surah: s, ayah: a, to: b, url, createdAt: Date.now(), self: {}, auto, studyBack };
     RV.open = "local"; RV.sel = null; RV.marking = false;
     renderDetail();
     $("#rv-detail").scrollIntoView({ block: "start", behavior: "smooth" });
@@ -962,6 +963,7 @@
     const range = []; for (let a = a0; a <= b0; a++) range.push(a);
     const allMem = range.every(a => isMem(x.surah, a));
     const head = `
+      ${x.studyBack ? `<div class="note">تمت إضافة نتيجة التلاوة إلى الاختبار. <button class="btn primary" id="rv-study">↩ العودة لنتيجة الاختبار</button></div>` : ""}
       <div class="controls"><button class="btn" id="rv-back">${isLocal ? "إغلاق النتيجة" : "→ السجل"}</button>${!isLocal ? `<button class="btn ghost" id="rv-del">حذف هذه التلاوة</button>` : ""}</div>
       <div class="card">
         <div class="small">${esc(su.ar)} · ${multi ? `الآيات ${arNum(a0)}–${arNum(b0)}` : `الآية ${arNum(a0)}`} · ${esc(fmtDate(x.createdAt))}</div>
@@ -977,6 +979,7 @@
         ${p.ayahHTML}${p.body}</details>`).join("") : parts[0].body;
     D.innerHTML = head + blocks;
     $("#rv-back").onclick = () => { RV.open = null; renderReviews(); };
+    const sb = $("#rv-study"); if (sb) sb.onclick = () => { SV.phase = "result"; location.hash = "#study"; };
     const del = $("#rv-del"); if (del) del.onclick = () => confirmDelete(x);
     const au = () => $("#rv-audio");
     $("#rv-sheikh").onclick = () => play(x.surah, a0 - 1, { reps: 1, continuous: multi, until: b0 });
@@ -1214,12 +1217,15 @@
     </div>`;
     const B = bms();
     const bmCard = `<div class="card"><b>العلامات 🔖</b>${B.length ? `<ul class="plist">${B.map((b, i) => `<li class="bm-row"><button class="res" data-s="${b.s}" data-a="${b.a}"><span class="ref">${esc(Q[b.s - 1].ar)} : ${arNum(b.a)}</span><span class="rq">${Q[b.s - 1].v[b.a - 1].split(" ").slice(0, 8).join(" ")}${Q[b.s - 1].v[b.a - 1].split(" ").length > 8 ? " …" : ""}</span></button><button class="btn ghost" data-bmdel="${i}" aria-label="حذف العلامة">✕</button></li>`).join("")}</ul>` : `<div class="small">لا توجد علامات. في المصحف اضغط 🔖 تحت أي آية لحفظ علامة عليها.</div>`}</div>`;
-    $("#pg").innerHTML = wirdCard + memCard + bmCard;
+    const bkCard = `<div class="card"><b>💾 النسخة الاحتياطية</b><div class="small">كل تقدّمك (الحفظ، والمراجعة، والورد، والعلامات، ونتائج الاختبارات، وركن الأطفال) محفوظ على هذا الجهاز. احفظ نسخة في ملف لتسترجعها على أي جهاز أو بعد مسح المتصفح. التسجيلات الصوتية لا تدخل في النسخة لكبر حجمها.</div>
+      <div class="tools"><button class="btn primary" id="bk-exp">⬇ حفظ نسخة احتياطية</button><label class="btn" for="bk-imp">⬆ استرجاع نسخة</label><input type="file" id="bk-imp" accept="application/json,.json" hidden></div><div id="bk-msg" class="small"></div></div>`;
+    $("#pg").innerHTML = wirdCard + memCard + bmCard + bkCard;
   }
   const fmtDay = s => { const td = today(); if (s === addDays(td, 1)) return "غدًا"; const [y, m, d] = s.split("-").map(Number); try { return new Date(y, m - 1, d).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch { return s; } };
   $("#pg").addEventListener("click", e => {
     const t = e.target.closest("button"); if (!t) return;
     const W = wirdGet();
+    if (t.id === "bk-exp") { exportBackup(); $("#bk-msg").textContent = "تم إنشاء الملف. احفظه في مكان آمن (مثلًا Google Drive)."; return; }
     if (t.id === "pg-start") { W.start = today(); W.pos = 0; store.set("wird", W); renderProgress(); return; }
     if (t.id === "pg-go") { const [s, a] = fromG(Math.min(W.pos + 1, cum()[114])); goTo(s, a); return; }
     if (t.id === "pg-new") { t.outerHTML = `<span class="small">بدء ختمة جديدة من الفاتحة؟</span> <button class="btn" id="pg-new-yes">نعم</button>`; return; }
@@ -1230,6 +1236,7 @@
     if (t.dataset.bmdel != null) { const L = bms(); L.splice(+t.dataset.bmdel, 1); store.set("bm", L); renderProgress(); return; }
     if (t.classList.contains("res")) goTo(+t.dataset.s, +t.dataset.a);
   });
+  $("#pg").addEventListener("change", e => { if (e.target.id === "bk-imp" && e.target.files && e.target.files[0]) importBackup(e.target.files[0]); });
   $("#pg").addEventListener("change", e => { if (e.target.id === "pg-goal") { const W = wirdGet(); W.goal = +e.target.value; store.set("wird", W); renderProgress(); renderWirdMini(); } });
   function startTasmeeRange(s, a, b) {
     location.hash = "#tasmee";
@@ -1415,8 +1422,250 @@
   let kidsTasmee = false;
 
   $("#kids-top").addEventListener("click", e => { if (e.target.closest("#kid-rename")) renameKid(); });
+  /* ================= تدبّر واختبر ================= */
+  const MAX_STUDY = 10;
+  const tdCache = {}, twCache = {};
+  const getTD = s => tdCache[s] || (tdCache[s] = fetch("data/tadabbur/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete tdCache[s]; return null; }));
+  const getTW = s => twCache[s] || (twCache[s] = fetch("data/tanwir/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete twCache[s]; return null; }));
+  const studyGet = () => store.get("study", { s: 1, a: 1, b: 7 });
+  const tdProg = () => store.get("td", { attempts: [], learned: {} });
+  let SV = { phase: "pick", tab: {}, quiz: null, qi: 0, answers: [], attempt: null };
+  let pendingStudy = null;
+  const shorten = (t, n = 230) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + " …" : t;
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const nWords = t => t.replace(/[﴿﴾()\[\]0-9٠-٩.,،:؛!?«»]/g, " ").split(/\s+/).map(norm).filter(w => w.length > 1);
+  function relevant(qt, ayahText) {
+    const q = nWords(qt), A = " " + nWords(ayahText).join(" ") + " ";
+    if (!q.length) return false;
+    for (let i = 0; i + 1 < q.length; i++) if (A.includes(" " + q[i] + " " + q[i + 1] + " ")) return true;
+    return q.length === 1 && A.includes(" " + q[0] + " ");
+  }
+  function gharibPairs(txt) { const out = []; if (!txt) return out; const re = /﴿([^﴾]+)﴾\s*:\s*([^﴿]+)/g; let m; while ((m = re.exec(txt))) out.push([m[1].trim(), m[2].trim().replace(/\s+/g, " ")]); return out; }
+
+  /* ----- الاختيار ----- */
+  function studySelHTML() {
+    const S = studyGet(), su = Q[S.s - 1], n = su.v.length, P = tdProg();
+    const best = {}; for (const t of P.attempts) { const k = `${t.s}:${t.a}-${t.b}`; if (!best[k] || t.score > best[k].score) best[k] = t; }
+    const recent = P.attempts.slice(-6).reverse();
+    return `<div class="card">
+      <b>اختيار المقطع (حتى ${arNum(MAX_STUDY)} آيات)</b>
+      <div class="controls">
+        <label class="sel">السورة <select id="st-s" class="surah-select">${Q.map(x => `<option value="${x.id}"${x.id === S.s ? " selected" : ""}>${arNum(x.id)}. ${esc(x.ar)}</option>`).join("")}</select></label>
+        <label class="sel">من الآية <select id="st-a">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${i + 1 === S.a ? " selected" : ""}>${arNum(i + 1)}</option>`).join("")}</select></label>
+        <label class="sel">إلى الآية <select id="st-b">${Array.from({ length: Math.min(n, S.a + MAX_STUDY - 1) - S.a + 1 }, (_, i) => `<option value="${S.a + i}"${S.a + i === S.b ? " selected" : ""}>${arNum(S.a + i)}</option>`).join("")}</select></label>
+      </div>
+      <div class="small">المرحلة ١: بطاقات تعلّم لكل آية (المعنى، الكلمات، التفسير، سبب النزول، تدبّر وعمل، لمسات لغوية، التجويد). المرحلة ٢: اختبار بنتيجة من ١٠٠: الفهم ٤٠ · التجويد ٢٠ · الحفظ ١٠ · التلاوة ٣٠.</div>
+      <div class="tools"><button class="btn primary" id="st-learn">📖 ابدأ التعلّم</button><button class="btn" id="st-quiz">📝 الاختبار مباشرة</button></div>
+    </div>
+    ${recent.length ? `<div class="card"><b>آخر الاختبارات</b><ul class="plist">${recent.map(t => `<li><div class="pr-top"><b>${esc(Q[t.s - 1].ar)} ${arNum(t.a)}–${arNum(t.b)}</b><span class="pill ${t.score >= 80 ? "done" : t.score >= 50 ? "wait" : "errs"}">${arNum(t.score)} / ١٠٠</span><span class="small">${esc(fmtDate(t.date))}${t.rec == null ? " · بدون تلاوة" : ""}</span></div><div class="tools"><button class="btn" data-st-open="${t.s}:${t.a}:${t.b}">فتح المقطع</button></div></li>`).join("")}</ul></div>` : ""}`;
+  }
+
+  /* ----- بطاقات التعلّم ----- */
+  const STABS = [["m", "المعنى"], ["g", "الكلمات"], ["s", "التفسير"], ["a", "سبب النزول"], ["d", "تدبّر وعمل"], ["l", "لمسات لغوية"], ["t", "التجويد"]];
+  async function learnHTML() {
+    const S = studyGet(), su = Q[S.s - 1];
+    const [T, TD, TW] = await Promise.all([getTafsir(S.s), getTD(S.s), getTW(S.s)]);
+    const L = tdProg().learned;
+    let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 ابدأ الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button></div>
+      <div class="card"><b>سورة ${esc(su.ar)} · الآيات ${arNum(S.a)}–${arNum(S.b)}</b><div class="meter"><i style="width:${100 * countLearned(S) / (S.b - S.a + 1)}%"></i></div><div class="small">فهمت ${arNum(countLearned(S))} من ${arNum(S.b - S.a + 1)} آيات</div></div>`;
+    for (let a = S.a; a <= S.b; a++) {
+      const k = SV.tab[a] || "m", done = L[S.s + ":" + a];
+      html += `<div class="card stcard" data-sa="${a}">
+        <div class="rv-ayah">${tjHTML(su.v[a - 1]).join(" ")} <span class="num">${arNum(a)}</span></div>
+        <div class="tj-tip" hidden></div>
+        <div class="ptabs" role="tablist">${STABS.map(([t, l]) => `<button role="tab" data-stab="${t}" aria-selected="${t === k}">${l}</button>`).join("")}</div>
+        <div class="pbody stbody">${await studyBody(S.s, a, k, T, TD, TW)}</div>
+        <div class="tools"><button class="btn" data-stplay="${a}">▶ استماع</button><button class="btn${done ? " okb" : ""}" data-stdone="${a}" aria-pressed="${!!done}">${done ? "✓ فهمتها" : "فهمت الآية"}</button></div>
+      </div>`;
+    }
+    return html;
+  }
+  function countLearned(S) { const L = tdProg().learned; let n = 0; for (let a = S.a; a <= S.b; a++) if (L[S.s + ":" + a]) n++; return n; }
+  async function studyBody(s, a, k, T, TD, TW) {
+    if (k === "m") return T ? `${esc(T.m[a - 1] || "")}<span class="src">المختصر في تفسير القرآن الكريم</span>` : "";
+    if (k === "g") return T && T.g[a] ? `${fmt(T.g[a])}<span class="src">الميسر في غريب القرآن</span>` : "لا توجد كلمات غريبة في هذه الآية.";
+    if (k === "s") return T ? (() => { const r = saadiFor(T, a); return r ? `${r.from !== a ? `<span class="small">تفسير هذه الآية مع ما قبلها ابتداءً من الآية ${arNum(r.from)}:</span>\n` : ""}${fmt(r.text)}<span class="src">تفسير السعدي</span>` : ""; })() : "";
+    if (k === "a") { const sb = T ? asbabFor(T, a) : []; return sb.length ? sb.map(x => x.o.map(o => `<div class="occ">${fmt(o)}</div>`).join("")).join("") + `<span class="src">صحيح أسباب النزول</span>` : "لم يصح سبب نزول خاص لهذه الآية."; }
+    if (k === "d") {
+      const ay = Q[s - 1].v[a - 1], B = TD && TD.b.find(b => b.ayat.includes(a));
+      if (!B) return "لا توجد وقفات لهذه الآية.";
+      const W = B.w.filter(w => relevant(w.qt, ay)), G = B.g.filter(g => g.qt && relevant(g.qt, ay)), A2 = B.a.filter(x => x.qt && relevant(x.qt, ay));
+      if (!W.length && !G.length && !A2.length) return "لا توجد وقفة خاصة بهذه الآية في هذه الصفحة؛ قد تكون الوقفات على آيات أخرى من نفس الصفحة.";
+      return `${W.map(w => `<div class="occ"><b class="qq">${esc(w.qt)}</b>\n${fmt(w.b)}${w.q ? `<div class="stq">💭 سؤال للتأمل: ${esc(w.q)}</div>` : ""}</div>`).join("")}
+        ${G.length ? `<div class="fine-head">التوجيهات</div><ul>${G.map(g => `<li>${esc(g.t)}</li>`).join("")}</ul>` : ""}
+        ${A2.length ? `<div class="fine-head">العمل بالآيات</div><ul>${A2.map(x => `<li>${esc(x.t)}</li>`).join("")}</ul>` : ""}<span class="src">تدبّر وعمل</span>`;
+    }
+    if (k === "l") { const B = TW && TW.b.find(b => b.ayat.includes(a)); return B ? `${fmt(B.t)}<span class="src">التحرير والتنوير لابن عاشور${B.more ? " (مقتطف من بداية تفسير المقطع)" : ""}${B.ayat.length > 1 ? ` · يشمل الآيات ${B.ayat.map(arNum).join("، ")}` : ""}</span>` : ""; }
+    if (k === "t") {
+      const { words, W, R } = tjAnalyze(Q[s - 1].v[a - 1]); const seen = new Set();
+      const rows = R.filter(r => !["silent", "shamsiyya", "idgham_l"].includes(r.rule)).filter(r => { const key = r.w + r.rule; if (seen.has(key)) return false; seen.add(key); return true; });
+      return rows.length ? `<ul class="checks">${rows.map(r => `<li><span class="qq">${words[r.w]}</span><span class="rn tj-${TJ.INFO[r.rule][1]}">${TJ.INFO[r.rule][0]}</span><span class="tip">${esc(TJ.INFO[r.rule][2])}</span></li>`).join("")}</ul>` : "لا توجد أحكام بارزة في هذه الآية.";
+    }
+    return "";
+  }
+
+  /* ----- بناء الاختبار من المصادر ----- */
+  const TJ_Q = ["izhar", "idgham_g", "idgham_ng", "iqlab", "ikhfa", "ikhfa_sh", "idgham_sh", "madd_muttasil", "madd_munfasil", "madd_lazim", "qalqala", "qalqala_k", "ghunna", "madd_arid"];
+  async function buildQuiz(S) {
+    const T = await getTafsir(S.s), su = Q[S.s - 1], qs = [], range = []; for (let a = S.a; a <= S.b; a++) range.push(a);
+    // الفهم: معنى الآية
+    for (const a of shuffle(range.slice()).slice(0, Math.min(4, range.length))) {
+      const ok = T.m[a - 1]; const others = shuffle(T.m.map((m, i) => i + 1).filter(i => i !== a)).slice(0, 3).map(i => T.m[i - 1]);
+      if (others.length < 2) continue;
+      const opts = shuffle([ok, ...others]);
+      qs.push({ part: "f", kind: "معنى الآية", prompt: `<div class="rv-ayah sm">${su.v[a - 1]} <span class="num">${arNum(a)}</span></div>ما المعنى الصحيح لهذه الآية؟`, opts: opts.map(o => esc(shorten(o))), ans: opts.indexOf(ok), exp: esc(shorten(ok, 400)), src: "المختصر في تفسير القرآن الكريم" });
+    }
+    // الفهم: معاني الكلمات
+    const pairsIn = range.flatMap(a => gharibPairs(T.g[a]).map(p => [...p, a])), pairsAll = Object.keys(T.g).flatMap(k => gharibPairs(T.g[k]));
+    for (const [w, m, a] of shuffle(pairsIn).slice(0, 3)) {
+      const others = shuffle(pairsAll.filter(p => p[1] !== m)).slice(0, 3).map(p => p[1]);
+      if (others.length < 3) continue;
+      const opts = shuffle([m, ...others]);
+      qs.push({ part: "f", kind: "معنى كلمة", prompt: `ما معنى <span class="qq">﴿${esc(w)}﴾</span> في الآية ${arNum(a)}؟`, opts: opts.map(o => esc(shorten(o, 120))), ans: opts.indexOf(m), exp: `﴿${esc(w)}﴾: ${esc(m)}`, src: "الميسر في غريب القرآن" });
+    }
+    // الفهم: سبب النزول
+    const withSab = range.filter(a => asbabFor(T, a).length), noSab = range.filter(a => !asbabFor(T, a).length);
+    if (withSab.length && noSab.length >= 2) {
+      const a = pick(withSab), opts = shuffle([a, ...shuffle(noSab.slice()).slice(0, 3)]);
+      qs.push({ part: "f", kind: "سبب النزول", prompt: "أيّ هذه الآيات صحّ لها سبب نزول خاص؟", opts: opts.map(x => `<span class="qq">${shorten(su.v[x - 1], 80)}</span> (${arNum(x)})`), ans: opts.indexOf(a), exp: esc(shorten(asbabFor(T, a)[0].o[0], 300)), src: "صحيح أسباب النزول" });
+    }
+    // التجويد
+    const occ = [];
+    for (const a of range) { const A = tjAnalyze(su.v[a - 1]); for (const r of A.R) if (TJ_Q.includes(r.rule)) occ.push({ a, r, A }); }
+    const usedRules = new Set();
+    for (const o of shuffle(occ)) {
+      if (usedRules.has(o.r.rule) || qs.filter(q => q.part === "t").length >= 4) continue;
+      usedRules.add(o.r.rule);
+      const I = TJ.INFO[o.r.rule], cl = o.A.W[o.r.w];
+      const word = cl.map((c, k) => k === o.r.k ? `<mark>${c.t}</mark>` : c.t).join("");
+      const labels = [...new Set(TJ_Q.map(r => TJ.INFO[r][0]))].filter(l => l !== I[0]);
+      const opts = shuffle([I[0], ...shuffle(labels).slice(0, 3)]);
+      qs.push({ part: "t", kind: "حكم تجويد", prompt: `ما حكم الحرف المظلَّل في <span class="qq big">${word}</span> (الآية ${arNum(o.a)})؟`, opts: opts.map(esc), ans: opts.indexOf(I[0]), exp: `${esc(I[0])}: ${esc(I[2])}`, src: "أحكام التجويد" });
+    }
+    // الحفظ: الآية التالية / إكمال الآية (الخيارات الخاطئة من السورة، ثم من السور المجاورة عند الحاجة)
+    const extra = [S.s + 1, S.s - 1, S.s + 2].filter(x => x >= 1 && x <= 114).flatMap(x => Q[x - 1].v);
+    if (range.length >= 2) {
+      const a = pick(range.slice(0, -1)), ok = su.v[a];
+      let others = shuffle(su.v.map((v, i) => i).filter(i => i !== a && i !== a - 1)).slice(0, 3).map(i => su.v[i]);
+      if (others.length < 3) others = others.concat(shuffle(extra.filter(v => v !== ok)).slice(0, 3 - others.length));
+      if (others.length >= 2) { const opts = shuffle([ok, ...others]); qs.push({ part: "h", kind: "الآية التالية", prompt: `<div class="rv-ayah sm">${su.v[a - 1]} <span class="num">${arNum(a)}</span></div>ما الآية التي تليها؟`, opts: opts.map(o => `<span class="qq">${shorten(o, 90)}</span>`), ans: opts.indexOf(ok), exp: `<span class="qq">${ok}</span>`, src: "المصحف" }); }
+    }
+    const longA = range.filter(a => su.v[a - 1].split(" ").length >= 6);
+    if (longA.length) {
+      const a = pick(longA), w = su.v[a - 1].split(" "), cut = Math.ceil(w.length / 2), ok = w.slice(cut).join(" ");
+      const half = v => { const x = v.split(" "); return x.slice(Math.ceil(x.length / 2)).join(" "); };
+      let others = shuffle(su.v.map((v, i) => i + 1).filter(i => i !== a && su.v[i - 1].split(" ").length >= 4)).slice(0, 3).map(i => half(su.v[i - 1]));
+      if (others.length < 3) others = others.concat(shuffle(extra.filter(v => v.split(" ").length >= 4).map(half).filter(v => v !== ok)).slice(0, 3 - others.length));
+      if (others.length >= 2) { const opts = shuffle([ok, ...others]); qs.push({ part: "h", kind: "أكمل الآية", prompt: `<div class="rv-ayah sm">${w.slice(0, cut).join(" ")} …</div>أكمل الآية ${arNum(a)}:`, opts: opts.map(o => `<span class="qq">${shorten(o, 90)}</span>`), ans: opts.indexOf(ok), exp: `<span class="qq">${su.v[a - 1]}</span>`, src: "المصحف" }); }
+    }
+    const order = { f: 0, t: 1, h: 2 };
+    return qs.sort((x, y) => order[x.part] - order[y.part]);
+  }
+  function scoreOf(att) {
+    const part = p => { const qs = att.qs.filter(q => q.part === p); if (!qs.length) return null; return qs.filter(q => att.ans[att.qs.indexOf(q)] === q.ans).length / qs.length; };
+    const W = { f: 40, t: 20, h: 10 }, parts = {}; let got = 0, max = 0;
+    for (const p of ["f", "t", "h"]) { const v = part(p); parts[p] = v; if (v != null) { got += v * W[p]; max += W[p]; } }
+    if (att.rec != null) { got += att.rec * 30 / 100; max += 30; }
+    return { total: max ? Math.round(100 * got / max) : 0, parts };
+  }
+  function quizHTML() {
+    const Z = SV.quiz, q = Z.qs[SV.qi], chosen = Z.ans[SV.qi];
+    const label = { f: "الفهم", t: "التجويد", h: "الحفظ" }[q.part];
+    return `<div class="controls"><button class="btn" id="st-back">→ إنهاء</button><span class="small">السؤال ${arNum(SV.qi + 1)} من ${arNum(Z.qs.length)} · ${label} · ${esc(q.kind)}</span></div>
+      <div class="meter"><i style="width:${100 * SV.qi / Z.qs.length}%"></i></div>
+      <div class="card stquiz"><div class="stprompt">${q.prompt}</div>
+        <div class="stopts">${q.opts.map((o, i) => `<button class="stopt${chosen != null ? (i === q.ans ? " right" : i === chosen ? " wrong" : "") : ""}" data-sto="${i}"${chosen != null ? " disabled" : ""}>${o}</button>`).join("")}</div>
+        ${chosen != null ? `<div class="${chosen === q.ans ? "good-msg" : "err-msg"}">${chosen === q.ans ? "إجابة صحيحة ✓" : "الإجابة الصحيحة مظلّلة بالأخضر."}</div><div class="small">${q.exp}<span class="src">${esc(q.src)}</span></div>
+          <div class="tools"><button class="btn primary" id="st-next">${SV.qi + 1 < Z.qs.length ? "السؤال التالي" : "النتيجة"}</button></div>` : ""}
+      </div>`;
+  }
+  function resultHTML() {
+    const Z = SV.quiz, { total, parts } = scoreOf(Z), S = Z.S;
+    const bar = (l, v, w) => v == null ? "" : `<div class="strow"><span>${l} (${arNum(w)}٪)</span><div class="meter"><i style="width:${Math.round(100 * v)}%"></i></div><b>${arNum(Math.round(100 * v))}٪</b></div>`;
+    const wrong = Z.qs.map((q, i) => ({ q, i })).filter(x => Z.ans[x.i] !== x.q.ans);
+    return `<div class="card stres">
+        <div class="stscore ${total >= 80 ? "hi" : total >= 50 ? "mid" : "lo"}">${arNum(total)}<span>/ ١٠٠</span></div>
+        <div class="small">سورة ${esc(Q[S.s - 1].ar)} · الآيات ${arNum(S.a)}–${arNum(S.b)}${Z.rec == null ? " · النتيجة بدون التلاوة (أُعيد حسابها من ٧٠)" : ""}</div>
+        ${bar("الفهم", parts.f, 40)}${bar("التجويد", parts.t, 20)}${bar("الحفظ", parts.h, 10)}${Z.rec != null ? bar("التلاوة", Z.rec / 100, 30) : ""}
+        <div class="tools">${Z.rec == null ? `<button class="btn primary" id="st-rec">🎙 تسميع المقطع (٣٠٪)</button>` : ""}<button class="btn" id="st-again">إعادة الاختبار</button><button class="btn" id="st-learn">📖 مراجعة البطاقات</button><button class="btn ghost" id="st-back">اختيار مقطع آخر</button></div>
+        ${Z.rec != null ? `<div class="small">التلاوة تقديرية من التصحيح الآلي.</div>` : ""}
+      </div>
+      ${wrong.length ? `<div class="card"><b>مراجعة الأخطاء</b><ul class="plist">${wrong.map(({ q }) => `<li><div class="stprompt sm">${q.prompt}</div><div class="good-msg">الصحيح: ${q.opts[q.ans]}</div><div class="small">${q.exp}<span class="src">${esc(q.src)}</span></div></li>`).join("")}</ul></div>` : `<div class="card good-msg">كل إجاباتك صحيحة. ما شاء الله!</div>`}`;
+  }
+  function saveAttempt() {
+    const Z = SV.quiz, { total, parts } = scoreOf(Z), P = tdProg();
+    const rec = { id: Z.id, s: Z.S.s, a: Z.S.a, b: Z.S.b, date: Z.date, score: total, parts, rec: Z.rec == null ? null : Z.rec };
+    const i = P.attempts.findIndex(x => x.id === Z.id); if (i >= 0) P.attempts[i] = rec; else P.attempts.push(rec);
+    P.attempts = P.attempts.slice(-200); store.set("td", P);
+  }
+  async function renderStudy() {
+    const B = $("#st-body");
+    if (SV.phase === "pick") B.innerHTML = studySelHTML();
+    else if (SV.phase === "learn") { B.innerHTML = `<div class="loading">جارٍ تحميل البطاقات…</div>`; B.innerHTML = await learnHTML(); }
+    else if (SV.phase === "quiz") B.innerHTML = quizHTML();
+    else if (SV.phase === "result") B.innerHTML = resultHTML();
+  }
+  async function startQuiz() {
+    const S = studyGet(); $("#st-body").innerHTML = `<div class="loading">جارٍ إعداد الأسئلة…</div>`;
+    const qs = await buildQuiz(S);
+    SV.quiz = { id: "q" + Date.now().toString(36), S, qs, ans: [], rec: null, date: Date.now() }; SV.qi = 0; SV.phase = "quiz"; renderStudy(); window.scrollTo(0, 0);
+  }
+  $("#st-body").addEventListener("click", async e => {
+    const t = e.target.closest("button"); if (!t) return;
+    const S = studyGet();
+    if (t.id === "st-learn") { SV.phase = "learn"; renderStudy(); window.scrollTo(0, 0); return; }
+    if (t.id === "st-quiz" || t.id === "st-again") { startQuiz(); return; }
+    if (t.id === "st-back") { stopAll(); SV.phase = "pick"; renderStudy(); return; }
+    if (t.id === "st-play") { play(S.s, S.a - 1, { continuous: true, reps: 1, until: S.b }); return; }
+    if (t.dataset.stplay) { play(S.s, +t.dataset.stplay - 1, { reps: 1 }); return; }
+    if (t.dataset.stOpen) { const [s, a, b] = t.dataset.stOpen.split(":").map(Number); store.set("study", { s, a, b }); SV.phase = "learn"; renderStudy(); return; }
+    if (t.dataset.stdone) { const P = tdProg(), k = S.s + ":" + t.dataset.stdone; if (P.learned[k]) delete P.learned[k]; else P.learned[k] = 1; store.set("td", P); SV.phase = "learn"; renderStudy(); return; }
+    if (t.dataset.stab) { const card = t.closest("[data-sa]"), a = +card.dataset.sa; SV.tab[a] = t.dataset.stab; card.querySelectorAll("[data-stab]").forEach(b => b.setAttribute("aria-selected", b === t)); const [T, TD, TW] = await Promise.all([getTafsir(S.s), getTD(S.s), getTW(S.s)]); card.querySelector(".stbody").innerHTML = await studyBody(S.s, a, t.dataset.stab, T, TD, TW); return; }
+    if (t.dataset.sto != null && SV.quiz) { SV.quiz.ans[SV.qi] = +t.dataset.sto; renderStudy(); return; }
+    if (t.id === "st-next") { if (SV.qi + 1 < SV.quiz.qs.length) { SV.qi++; renderStudy(); } else { SV.phase = "result"; saveAttempt(); renderStudy(); } window.scrollTo(0, 0); return; }
+    if (t.id === "st-rec") { pendingStudy = { id: SV.quiz.id, s: S.s, a: S.a, b: S.b }; startTasmeeRange(S.s, S.a, S.b); return; }
+  });
+  $("#st-body").addEventListener("click", e => {
+    const el = e.target.closest(".tj"); if (!el) return; const card = el.closest("[data-sa]"); if (!card) return;
+    showTip(card.querySelector(".tj-tip"), el.dataset.r, studyGet().s, +card.dataset.sa);
+  });
+  $("#st-body").addEventListener("change", e => {
+    const S = studyGet();
+    if (e.target.id === "st-s") { S.s = +e.target.value; S.a = 1; S.b = Math.min(Q[S.s - 1].v.length, MAX_STUDY); }
+    else if (e.target.id === "st-a") { const len = S.b - S.a; S.a = +e.target.value; S.b = Math.min(Q[S.s - 1].v.length, S.a + Math.max(0, len), S.a + MAX_STUDY - 1); }
+    else if (e.target.id === "st-b") S.b = +e.target.value;
+    else return;
+    store.set("study", S); renderStudy();
+  });
+  // نتيجة التسميع تعود للاختبار
+  function studyRecitationDone(s, a, b, auto) {
+    if (!pendingStudy || pendingStudy.s !== s || pendingStudy.a !== a || pendingStudy.b !== b || !SV.quiz || SV.quiz.id !== pendingStudy.id) return false;
+    let sc = 0;
+    if (auto && auto.locked) {
+      let tot = 0; for (let k = a; k <= b; k++) tot += Q[s - 1].v[k - 1].split(" ").filter(Boolean).length;
+      const bad = auto.mistakes.filter(m => m.cls !== "added_word").length, fine = auto.fine && auto.fine.issues ? auto.fine.issues.length : 0;
+      sc = Math.max(0, Math.round(100 * (tot - bad) / tot) - 3 * fine);
+    }
+    SV.quiz.rec = sc; saveAttempt(); pendingStudy = null; return true;
+  }
+
+  /* ================= النسخة الاحتياطية ================= */
+  function exportBackup() {
+    const data = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("rattil:")) data[k] = localStorage.getItem(k); } } catch {}
+    const blob = new Blob([JSON.stringify({ app: "rattil", v: 1, date: new Date().toISOString(), data })], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `rattil-backup-${today()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  async function importBackup(file) {
+    try {
+      const j = JSON.parse(await file.text()); if (!j || j.app !== "rattil" || !j.data) throw 0;
+      for (const [k, v] of Object.entries(j.data)) if (k.startsWith("rattil:")) localStorage.setItem(k, v);
+      location.reload();
+    } catch { const m = $("#bk-msg"); if (m) { m.textContent = "الملف غير صالح. اختر ملف نسخة احتياطية من «رتّل»."; m.className = "err-msg"; } }
+  }
+
   /* ================= التنقل ================= */
-  const VIEWS = ["mushaf", "tasmee", "tajweed", "progress", "kids"];
+  const VIEWS = ["mushaf", "tasmee", "study", "tajweed", "progress", "kids"];
   let lessonsDone = false;
   function route() {
     let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "mushaf";
@@ -1428,6 +1677,7 @@
     if (v === "tasmee") renderTasmee();
     if (v === "tasmee") { if (RV.open !== "local") RV.open = null; RV.open ? renderDetail() : renderReviews(); }
     if (v === "progress") renderProgress();
+    if (v === "study") renderStudy();
     if (v === "kids") { kidsTasmee = false; renderKids(); }
     if (v === "mushaf") kidsTasmee = false;
     $("#t-kids").hidden = !(v === "tasmee" && kidsTasmee);
