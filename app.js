@@ -1183,7 +1183,7 @@
     R[s] = r; store.set("rev", R);
   }
 
-  const wirdGet = () => { const W = store.get("wird", null), d = { goal: 2, pos: 0, start: "", log: {} }; if (!W || typeof W !== "object") return d; return { goal: +W.goal > 0 ? +W.goal : 2, pos: +W.pos >= 0 ? +W.pos : 0, start: typeof W.start === "string" ? W.start : "", log: W.log && typeof W.log === "object" ? W.log : {} }; };
+  const wirdGet = () => { const W = store.get("wird", null), d = { goal: 2, pos: 0, start: "", log: {} }; if (!W || typeof W !== "object") return d; return { goal: +W.goal > 0 ? +W.goal : 2, pos: +W.pos >= 0 ? +W.pos : 0, start: typeof W.start === "string" ? W.start : "", log: W.log && typeof W.log === "object" ? W.log : {}, plan: W.plan && typeof W.plan === "object" ? W.plan : null }; };
   // موضع القراءة بالصفحات (بكسور الصفحة)
   function pagePos(g) {
     if (!g || !META) return 0;
@@ -1201,6 +1201,38 @@
     if (jumped && !force) return { ...W, jumped, pending: true };
     if (!W.start) W.start = today();
     W.pos = g; store.set("wird", W); return { ...W, jumped };
+  }
+  // ورد اليوم: يُحدَّد مرة في اليوم من آخر موضع، بعدد صفحات الهدف (حتى نهاية الصفحة)
+  function pageEndG(p) { return p < 604 ? gIdx(META.page[p][0], META.page[p][1]) - 1 : cum()[114]; }
+  function wirdPlan(W) {
+    if (W.plan && W.plan.d === today() && W.plan.goal === W.goal) return W.plan;
+    const from = Math.min(W.pos + 1, cum()[114]), [fs, fa] = fromG(from), p0 = pageOf(fs, fa), p1 = Math.min(604, p0 + W.goal - 1);
+    W.plan = { d: today(), goal: W.goal, from, to: pageEndG(p1), p0, p1 }; store.set("wird", W); return W.plan;
+  }
+  function wirdReaderHTML(plan) {
+    const W = wirdGet(), pages = [];
+    for (let g = plan.from; g <= plan.to; g++) {
+      const [s1, a1] = fromG(g), p = pageOf(s1, a1);
+      if (!pages.length || pages[pages.length - 1].p !== p) pages.push({ p, g0: g, g1: g, items: [] });
+      const P2 = pages[pages.length - 1]; P2.g1 = g; P2.items.push([s1, a1, g]);
+    }
+    const body = pages.map(pg => {
+      let txt = "";
+      for (const [s1, a1, g] of pg.items) {
+        if (a1 === 1) txt += `<div class="wsura">سورة ${esc(Q[s1 - 1].ar)}</div>${s1 !== 1 && s1 !== 9 ? `<div class="wbasm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>` : ""}`;
+        txt += `<span class="wa${g <= W.pos ? " read" : ""}">${Q[s1 - 1].v[a1 - 1]} <span class="num">${arNum(a1)}</span></span> `;
+      }
+      const [fs, fa] = fromG(pg.g0);
+      return `<div class="wpage"><div class="wphead">صفحة ${arNum(pg.p)} · الجزء ${arNum(juzOf(fs, fa))}</div><div class="wptext">${txt}</div>
+        <div class="tools"><button class="btn" data-wplay="${pg.g0}:${pg.g1}">▶ استماع الصفحة</button>${pg.g1 <= W.pos ? `<span class="pill done">✓ مقروءة</span>` : `<button class="btn" data-wdone="${pg.g1}">📍 وصلت لنهاية الصفحة</button>`}</div></div>`;
+    }).join("");
+    return `<div class="wreader">${body}<div class="tools"><button class="btn primary" data-wdone="${plan.to}">✓ أنهيت ورد اليوم</button><button class="btn ghost" id="pg-read-close">إغلاق</button></div></div>`;
+  }
+  // تشغيل مدى من الآيات قد يعبر أكثر من سورة
+  function playG(g0, g1) {
+    const [s1, a1] = fromG(g0), [s2, a2] = fromG(g1);
+    const until = s1 === s2 ? a2 : Q[s1 - 1].v.length;
+    play(s1, a1 - 1, { continuous: true, reps: 1, until, onEnd: () => { if (s1 !== s2) playG(gIdx(s1 + 1, 1), g1); } });
   }
   function streak(W) {
     let d = today(), n = 0;
@@ -1226,6 +1258,10 @@
     const [ps, pa] = W.pos ? fromG(W.pos) : [1, 0];
     const left = Math.max(0, 604 - pp), daysLeft = Math.ceil(left / W.goal);
     const goals = [[1, "صفحة يوميًا"], [2, "صفحتان يوميًا"], [5, "٥ صفحات يوميًا"], [10, "نصف جزء يوميًا"], [20, "جزء يوميًا (ختمة في شهر)"], [40, "جزءان يوميًا"]];
+    const plan = W.start && W.pos < cum()[114] ? wirdPlan(W) : null;
+    const gTxt = g => { const [s1, a1] = fromG(g); return `${esc(Q[s1 - 1].ar)} ${arNum(a1)}`; };
+    const planDone = plan && W.pos >= plan.to;
+    const planHTML = plan ? `<div class="wplan${planDone ? " done" : ""}"><b>${planDone ? "✓ أنهيت ورد اليوم" : "📖 ورد اليوم"}</b>: من ${gTxt(plan.from)} إلى ${gTxt(plan.to)} <span class="small">(${plan.p0 === plan.p1 ? `صفحة ${arNum(plan.p0)}` : `الصفحات ${arNum(plan.p0)}–${arNum(plan.p1)}`})</span></div>` : "";
     const wirdCard = `<div class="card">
       <b>الورد اليومي والختمة</b>
       <label class="sel">الهدف <select id="pg-goal">${goals.map(([v, l]) => `<option value="${v}"${v === W.goal ? " selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -1237,7 +1273,9 @@
         </div>
         <div class="meter"><i style="width:${Math.min(100, 100 * done / W.goal)}%"></i></div>
         <div class="small">${W.pos ? `آخر موضع: سورة ${esc(Q[ps - 1].ar)}، الآية ${arNum(pa)} (صفحة ${arNum(pageOf(ps, pa))}، الجزء ${arNum(juzOf(ps, pa))}).` : ""} ${left ? `بهذا الهدف تنتهي الختمة بعد حوالي ${arNum(daysLeft)} ${daysLeft === 1 ? "يوم" : "يومًا"}.` : "ختمة مكتملة. تقبّل الله!"}</div>
-        <div class="tools"><button class="btn primary" id="pg-go">📖 متابعة الورد</button><button class="btn ghost" id="pg-new">بدء ختمة جديدة</button></div>`
+        ${planHTML}
+        <div class="tools">${plan ? `<button class="btn primary" id="pg-read">📖 قراءة ورد اليوم هنا</button>` : ""}<button class="btn" id="pg-go">فتح الموضع في المصحف</button><button class="btn ghost" id="pg-new">بدء ختمة جديدة</button></div>
+        <div id="pg-reader"></div>`
       : `<div class="small">بعد بدء الختمة، يُضغط في المصحف على 📍 «وصلت هنا» تحت آخر آية تقرؤها في كل مرة. يحسب «رتّل» الصفحات ويحفظ موضعك.</div>
         <div class="tools"><button class="btn primary" id="pg-start">بدء الختمة من الفاتحة</button></div>`}
     </div>`;
@@ -1266,11 +1304,21 @@
     $("#pg").innerHTML = wirdCard + memCard + bmCard + bkCard;
   }
   const fmtDay = s => { const td = today(); if (s === addDays(td, 1)) return "غدًا"; const [y, m, d] = s.split("-").map(Number); try { return new Date(y, m - 1, d).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch { return s; } };
-  $("#pg").addEventListener("click", e => {
+  $("#pg").addEventListener("click", async e => {
     const t = e.target.closest("button"); if (!t) return;
     const W = wirdGet();
     if (t.id === "bk-exp") { exportBackup(); $("#bk-msg").textContent = "تم إنشاء الملف. يُستحسن حفظه في مكان آمن (مثلًا Google Drive)."; return; }
     if (t.id === "pg-start") { W.start = today(); W.pos = 0; store.set("wird", W); renderProgress(); return; }
+    if (t.id === "pg-read") { const R = $("#pg-reader"); if (R.innerHTML) { R.innerHTML = ""; return; } R.innerHTML = wirdReaderHTML(wirdPlan(W)); R.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    if (t.id === "pg-read-close") { $("#pg-reader").innerHTML = ""; return; }
+    if (t.dataset.wplay) { const [g0, g1] = t.dataset.wplay.split(":").map(Number); playG(g0, g1); return; }
+    if (t.dataset.wdone) {
+      const g = +t.dataset.wdone, [s1, a1] = fromG(g); if (g > W.pos) setWird(s1, a1, true);
+      const open = !!$("#pg-reader").innerHTML; await renderProgress(); renderWirdMini();
+      const W2 = wirdGet(); if (W2.plan && W2.pos >= W2.plan.to) { toast("أنهيت ورد اليوم ✓ تقبّل الله"); }
+      else if (open) { $("#pg-reader").innerHTML = wirdReaderHTML(wirdPlan(W2)); }
+      return;
+    }
     if (t.id === "pg-go") { const [s, a] = fromG(Math.min(W.pos + 1, cum()[114])); goTo(s, a); return; }
     if (t.id === "pg-new") { t.outerHTML = `<span class="small">بدء ختمة جديدة من الفاتحة؟</span> <button class="btn" id="pg-new-yes">نعم</button>`; return; }
     if (t.id === "pg-new-yes") { W.pos = 0; W.start = today(); store.set("wird", W); renderProgress(); return; }
