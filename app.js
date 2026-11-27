@@ -1239,13 +1239,14 @@
   /* ================= ركن الأطفال ================= */
   let KD = null;
   const kdP = () => KD ? Promise.resolve(KD) : fetch("data/kids.json").then(r => r.json()).then(d => (KD = d));
-  const KID_ORDER = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i)];
+  const KID_AMMA = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i)];
+  const KID_TABARAK = Array.from({ length: 11 }, (_, i) => 67 + i);
   const KID_REC = [["Husary_Muallim_128kbps", "الحصري المعلّم (مع ترديد الأطفال)"], ["Minshawy_Teacher_128kbps", "المنشاوي المعلّم"], ["Husary_64kbps", "الحصري (مرتّل)"]];
   const kidsGet = () => store.get("kids", { list: [{ id: "k1", name: "" }], active: "k1", data: {} });
   function kidData(K) { K = K || kidsGet(); const d = K.data[K.active] || (K.data[K.active] = { stars: {}, prac: {}, quiz: 0 }); return d; }
   function kidsSave(K) { store.set("kids", K); }
   const starCount = d => Object.values(d.stars).reduce((n, x) => n + (x.l ? 1 : 0) + (x.p ? 1 : 0) + (x.m ? 1 : 0), 0) + Math.floor((d.quiz || 0) / 5);
-  const LEVELS = [[0, "🌱", "بداية الطريق"], [5, "⭐", "نجم صغير"], [15, "🌙", "قمر منير"], [30, "🏅", "حافظ صغير"], [60, "🏆", "بطل جزء عمّ"], [100, "👑", "تاج القرآن"]];
+  const LEVELS = [[0, "🌱", "بداية الطريق"], [5, "⭐", "نجم صغير"], [15, "🌙", "قمر منير"], [30, "🏅", "حافظ صغير"], [60, "🏆", "بطل جزء عمّ"], [100, "🌟", "نجم جزء تبارك"], [140, "👑", "تاج القرآن"]];
   const levelOf = n => { let L = LEVELS[0], next = null; for (let i = 0; i < LEVELS.length; i++) { if (n >= LEVELS[i][0]) { L = LEVELS[i]; next = LEVELS[i + 1] || null; } } return { L, next }; };
   let kidView = { tab: "hifz", s: 0, a: 1, story: -1, letter: -1, showMeaning: false };
   function award(s, key) {
@@ -1293,8 +1294,13 @@
     else B.innerHTML = lettersHTML(d);
   }
   function kidMapHTML(d) {
-    return `<div class="small">رتّب «رتّل» السور من الفاتحة ثم من الناس صعودًا. لكل سورة ٣ نجوم: ⭐ الاستماع للسورة كاملة، ⭐ الترديد بعد الشيخ لكل الآيات، ⭐ الحفظ (يؤكده الوالدان).</div>
-      <div class="kmap">${KID_ORDER.map(s => `<button class="ktile${d.stars[s] && d.stars[s].m ? " done" : ""}" data-ks="${s}"><span class="kname">${esc(Q[s - 1].ar)}</span><span class="kst">${starsHTML(d.stars[s])}</span></button>`).join("")}</div>`;
+    const tiles = L => L.map(s => `<button class="ktile${d.stars[s] && d.stars[s].m ? " done" : ""}" data-ks="${s}"><span class="kname">${esc(Q[s - 1].ar)}</span><span class="kst">${starsHTML(d.stars[s])}</span></button>`).join("");
+    const doneN = L => L.filter(s => d.stars[s] && d.stars[s].m).length;
+    return `<div class="small">لكل سورة ٣ نجوم: ⭐ الاستماع للسورة كاملة، ⭐ الترديد بعد الشيخ لكل الآيات، ⭐ الحفظ (يؤكده الوالدان).</div>
+      <div class="kjuz"><b>جزء عمّ</b><span class="small">من الفاتحة ثم من الناس صعودًا · حُفظ ${arNum(doneN(KID_AMMA))} من ${arNum(KID_AMMA.length)}</span></div>
+      <div class="kmap">${tiles(KID_AMMA)}</div>
+      <div class="kjuz"><b>جزء تبارك</b><span class="small">من الملك إلى المرسلات · حُفظ ${arNum(doneN(KID_TABARAK))} من ${arNum(KID_TABARAK.length)}</span></div>
+      <div class="kmap">${tiles(KID_TABARAK)}</div>`;
   }
   function kidSurahHTML(d) {
     const s = kidView.s, su = Q[s - 1], n = su.v.length, a = Math.min(kidView.a, n), st = d.stars[s] || {}, prac = new Set(d.prac[s] || []);
@@ -1322,8 +1328,11 @@
       </div>`;
   }
   function storiesHTML() {
-    return `<div class="small">قصص من جزء عمّ كما جاءت في القرآن، مع معنى كل آية. يُستحسن أن يقرأها الوالدان مع الطفل.</div>
-      <div class="kmap stories">${KD.stories.map((x, i) => `<button class="ktile story" data-kstory="${i}"><span class="kemo">${x.e}</span><span class="kname">${esc(x.t)}</span><span class="small">سورة ${esc(Q[x.s - 1].ar)}</span></button>`).join("")}</div>`;
+    const card = (x, i) => `<button class="ktile story" data-kstory="${i}"><span class="kemo">${x.e}</span><span class="kname">${esc(x.t)}</span><span class="small">سورة ${esc(Q[x.s - 1].ar)}</span></button>`;
+    const group = j => KD.stories.map((x, i) => (x.juz || (x.s >= 78 ? 30 : 29)) === j ? card(x, i) : "").join("");
+    return `<div class="small">قصص كما جاءت في القرآن، مع معنى كل آية. يُستحسن أن يقرأها الوالدان مع الطفل.</div>
+      <div class="kjuz"><b>من جزء عمّ</b></div><div class="kmap stories">${group(30)}</div>
+      <div class="kjuz"><b>من جزء تبارك</b></div><div class="kmap stories">${group(29)}</div>`;
   }
   function storyHTML(x) {
     const intro = KD.intro[x.s];
