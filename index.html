@@ -334,6 +334,8 @@ details.ayblock .card { border: 0; padding: 0; }
 .kmean { background: var(--gold-soft); border-radius: 12px; padding: 10px 14px; font-family: var(--f-naskh); font-size: 1.15rem; line-height: 1.9; }
 .kparent { border-style: dashed; }
 .kstory { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.seek { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; } .seek input { flex: 1; accent-color: var(--lapis); } .seek .btn { padding: 6px 10px; }
+.tfatext { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); line-height: 1.9; } .tfatext .src { display: block; }
 .kvwrap { position: relative; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #000; } .kvwrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .kseera .kq, .kseera .kmean { flex: 1 1 100%; width: 100%; } .kseera .kq { margin-bottom: 6px; }
 .kstory li.narr { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
@@ -531,8 +533,9 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <select id="p-reciter" aria-label="القارئ"></select>
     <button class="btn" id="p-stop">■ إيقاف</button>
     <select id="p-rep" aria-label="عدد مرات تكرار كل آية"><option value="1">تكرار ×١</option><option value="3">تكرار ×٣</option><option value="5">تكرار ×٥</option><option value="10">تكرار ×١٠</option></select>
-    <select id="p-rate" aria-label="سرعة التلاوة"><option value="0.75">سرعة بطيئة</option><option value="1" selected>سرعة عادية</option><option value="1.25">سرعة أعلى</option></select>
+    <select id="p-rate" aria-label="سرعة الصوت"><option value="0.5">السرعة ×٠٫٥</option><option value="0.75">السرعة ×٠٫٧٥</option><option value="1" selected>سرعة عادية</option><option value="1.25">السرعة ×١٫٢٥</option><option value="1.5">السرعة ×١٫٥</option><option value="2">السرعة ×٢</option></select>
     <button class="btn" id="p-talqeen" aria-pressed="false" title="يقرأ الشيخ الآية ثم يتوقف للترديد بعده">وضع التلقين</button>
+    <div class="seek" id="p-seek"><button class="btn ghost" id="p-back" aria-label="رجوع ٥ ثوانٍ">⏪ ٥</button><input type="range" id="p-pos" min="0" max="1000" value="0" step="1" aria-label="موضع التشغيل"><button class="btn ghost" id="p-fwd" aria-label="تقديم ٥ ثوانٍ">٥ ⏩</button><span class="small" id="p-time">٠:٠٠ / ٠:٠٠</span></div>
     <div class="now" id="p-now"></div>
   </div>
 </div>

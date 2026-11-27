@@ -40,7 +40,7 @@
     store.set("last", { s, a: i + 1, t: Date.now() });
     { const pf = document.getElementById("p-from"); if (pf && +pf.dataset.s === s) pf.value = i + 1; }
     audio.src = ayahURL(s, i + 1);
-    audio.playbackRate = +$("#p-rate").value;
+    setRate(audio);
     audio.play().catch(() => { const cb = P.onErr; stopAll("تعذّر تشغيل الصوت. يُرجى التحقق من الاتصال بالإنترنت."); if (cb) cb(); });
     highlight(s, i);
     setNow(`<b>${esc(Q[s - 1].ar)}</b> · الآية ${arNum(i + 1)}${P.reps > 1 ? ` · التكرار ${arNum(P.reps - P.repLeft + 1)} من ${arNum(P.reps)}` : ""}`);
@@ -89,7 +89,25 @@
     play(state.surah, Math.max(0, (+$("#p-from").value || 1) - 1), { continuous: true });
   });
   $("#p-stop").addEventListener("click", () => { if (KEQ) { stopKe(); return; } if (TFR) { stopAll(); stopTfa(); return; } if (NARR) stopNarration(); else stopAll(); });
-  $("#p-rate").addEventListener("change", e => { audio.playbackRate = +e.target.value; });
+  // السرعة: تُحفظ، وتُطبَّق على كل ملف جديد (المتصفح يعيدها لـ١ عند تغيير الملف)
+  const rateNow = () => +$("#p-rate").value || 1;
+  function setRate(el) { try { el.defaultPlaybackRate = rateNow(); el.playbackRate = rateNow(); el.preservesPitch = true; } catch {} }
+  { const r = store.get("rate", 1); if ([...$("#p-rate").options].some(o => +o.value === r)) $("#p-rate").value = r; }
+  $("#p-rate").addEventListener("change", () => { store.set("rate", rateNow()); MEDIA.forEach(setRate); });
+  // شريط التقديم والتأخير لأي صوت يعمل الآن
+  const MEDIA = []; let ACT = audio;
+  const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); return arNum(Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0")); };
+  function syncSeek() { const d = ACT.duration, c = ACT.currentTime; $("#p-pos").value = isFinite(d) && d > 0 ? Math.round(1000 * c / d) : 0; $("#p-time").textContent = `${fmtT(c)} / ${fmtT(isFinite(d) ? d : 0)}`; }
+  function regMedia(el) {
+    MEDIA.push(el); setRate(el);
+    el.addEventListener("loadedmetadata", () => { setRate(el); if (el === ACT) syncSeek(); });
+    el.addEventListener("play", () => { ACT = el; setRate(el); $("#player").hidden = false; syncSeek(); });
+    el.addEventListener("timeupdate", () => { if (el === ACT) syncSeek(); });
+  }
+  regMedia(audio);
+  $("#p-pos").addEventListener("input", e => { const d = ACT.duration; if (isFinite(d) && d > 0) ACT.currentTime = d * (+e.target.value) / 1000; });
+  $("#p-back").addEventListener("click", () => { ACT.currentTime = Math.max(0, ACT.currentTime - 5); syncSeek(); });
+  $("#p-fwd").addEventListener("click", () => { const d = ACT.duration; ACT.currentTime = Math.min(isFinite(d) ? d - 0.2 : ACT.currentTime + 5, ACT.currentTime + 5); syncSeek(); });
   $("#p-talqeen").addEventListener("click", e => { P.tqRestore = null; P.talqeen = !P.talqeen; e.currentTarget.setAttribute("aria-pressed", P.talqeen); });
 
   /* ================= المصحف والتفسير ================= */
@@ -1313,7 +1331,7 @@
   /* ===== «ما لا يسع أطفال المسلمين جهله» (kids.islamenc.com): السيرة النبوية وتفسير السور للأطفال بالصوت ===== */
   let KE = null; const keP = () => KE ? Promise.resolve(KE) : fetch("data/kidsenc.json").then(r => r.json()).then(d => (KE = d)).catch(() => null);
   const keURL = id => `https://kids.islamenc.com/assets/audios/ar/${id}.mp3`;
-  const keAudio = new Audio(); let KEQ = null;
+  const keAudio = new Audio(); let KEQ = null; regMedia(keAudio);
   function stopKe() { KEQ = null; keAudio.pause(); document.querySelectorAll(".kseera li.narr").forEach(li => li.classList.remove("narr")); }
   function playKe(ids, onItem) {
     stopAll(); stopNarration(); stopKe();
@@ -1469,7 +1487,7 @@
   const HK = [["f", "\u064E", "فتحة", "صوت قصير مفتوح"], ["k", "\u0650", "كسرة", "صوت قصير مكسور"], ["d", "\u064F", "ضمة", "صوت قصير مضموم"], ["s", "\u0652", "سكون", "الحرف ساكن بلا حركة"], ["sh", "\u0651\u064E", "شدة", "الحرف مكرر: ساكن ثم متحرك"],
     ["tf", "\u064B", "تنوين فتح", "فتحتان: فتحة ثم نون ساكنة"], ["tk", "\u064D", "تنوين كسر", "كسرتان: كسرة ثم نون ساكنة"], ["td", "\u064C", "تنوين ضم", "ضمتان: ضمة ثم نون ساكنة"],
     ["ma", "\u064Eا", "مد بالألف", "فتحة ثم ألف: صوت طويل حركتين"], ["my", "\u0650ي", "مد بالياء", "كسرة ثم ياء: صوت طويل حركتين"], ["mw", "\u064Fو", "مد بالواو", "ضمة ثم واو: صوت طويل حركتين"]];
-  const wordAudio = new Audio();
+  const wordAudio = new Audio(); regMedia(wordAudio);
   const wbwURL = (s, a, w) => `https://audio.qurancdn.com/wbw/${pad3(s)}_${pad3(a)}_${pad3(w)}.mp3`;
   function playWord(s, a, w) {
     stopAll(); try { speechSynthesis.cancel(); } catch {}
@@ -1629,7 +1647,15 @@
   const TFA = { 1: "alfatihah", 2: "albaqarah", 3: "alimran", 4: "annisa", 5: "almaidah", 6: "alanam", 7: "alaraf", 8: "alanfal", 9: "attaubah", 10: "yunus", 11: "hud", 12: "yusuf", 13: "arrad", 14: "ibrahim", 15: "alhijr", 16: "annahl", 17: "alisraa", 18: "alkahf", 19: "maryam", 20: "taha", 21: "alanbiya", 22: "alhajj", 23: "almuminun", 24: "annur", 25: "alfurqan", 26: "ashshuara", 27: "annaml", 28: "alqasas", 29: "alankabut", 30: "arrum" };
   // الفاتحة: الملف ١ الاستعاذة، و٢ التعريف بالسورة، ثم الآيات
   const tfaURL = (s, a) => { const g = TFA[s]; return s === 1 ? `https://d1.islamhouse.com/data/ar/ih_sounds/group/tafceer-moyassr-ayat/ar-001-${g}/ar-${pad2(a + 2)}-tafceer-${g}.mp3` : `https://d1.islamhouse.com/data/ar/ih_sounds/group/tafceer-moyassr-ayat/ar-${pad3(s)}-${g}/ar-${pad3(a)}-tafceer-${g}.mp3`; };
-  const tfaAudio = new Audio(); let TFR = null;
+  const tfaAudio = new Audio(); let TFR = null; regMedia(tfaAudio);
+  const muyCache = {}; const getMuy = s => muyCache[s] || (muyCache[s] = fetch(`data/muyassar/${s}.json`).then(r => r.json()).catch(() => { delete muyCache[s]; return null; }));
+  async function showTfaText(s, a) {
+    const card = document.querySelector(`.stcard[data-sa="${a}"]`); if (!card) return;
+    const M = await getMuy(s); let t = M && M.t[a - 1], k = a;
+    while (M && t === "" && k > 1) t = M.t[--k - 1];
+    let box = card.querySelector(".tfatext"); if (!box) { box = document.createElement("div"); box.className = "tfatext"; card.querySelector(".rv-ayah").after(box); }
+    box.innerHTML = t ? `${k !== a ? `<span class="small">تفسير هذه الآية مع ما قبلها:</span><br>` : ""}${fmt(t)}<span class="src">التفسير الميسر (النص المسموع)</span>` : "";
+  }
   function markTfa(a) { document.querySelectorAll(".stcard").forEach(c => c.classList.toggle("narr", +c.dataset.sa === a)); const el = document.querySelector(`.stcard[data-sa="${a}"]`); if (el && a) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
   function stopTfa(msg) { TFR = null; tfaAudio.pause(); markTfa(0); const el = $("#tfa-now"); if (el) el.textContent = msg || ""; }
   function tfaBoxHTML(S) {
@@ -1652,6 +1678,7 @@
         if (TFR !== my) return; now(`الآية ${arNum(cur)}: التفسير…`);
         let done = false; const fin = ok => { if (done || TFR !== my) return; done = true; if (!ok) toast("تعذّر تشغيل تفسير هذه الآية؛ الانتقال للآية التالية."); setTimeout(step, 400); };
         tfaAudio.onended = () => fin(true); tfaAudio.onerror = () => fin(false);
+        showTfaText(S.s, cur);
         tfaAudio.src = tfaURL(S.s, cur); tfaAudio.play().catch(() => fin(false));
       };
       play(S.s, cur - 1, { reps: 1, onEnd: tafsir, onErr: tafsir });
@@ -1808,7 +1835,7 @@
     if (t.id === "st-learn") { SV.phase = "learn"; renderStudy(); window.scrollTo(0, 0); return; }
     if (t.id === "st-quiz" || t.id === "st-again") { startQuiz(); return; }
     if (t.id === "st-back") { stopTfa(); stopNarration(); SV.phase = "pick"; renderStudy(); return; }
-    if (t.id === "st-tfa") { const b = $("#st-tfabox"); if (b.innerHTML) { stopTfa(); b.innerHTML = ""; } else b.innerHTML = tfaBoxHTML(S); return; }
+    if (t.id === "st-tfa") { const b = $("#st-tfabox"); if (b.innerHTML) { stopTfa(); b.innerHTML = ""; document.querySelectorAll(".tfatext").forEach(x => x.remove()); } else b.innerHTML = tfaBoxHTML(S); return; }
     if (t.id === "tfa-go") { startTfa(); return; }
     if (t.id === "tfa-next") { if (TFR) TFR.next(); return; }
     if (t.id === "tfa-stop") { stopAll(); stopTfa(); return; }
