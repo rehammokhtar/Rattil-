@@ -193,7 +193,7 @@
     const b = e.target.closest("button[data-act]"); if (!b) return;
     if (b.dataset.act === "listen") play(state.surah, n - 1);
     if (b.dataset.act === "mem") { const on = !isMem(state.surah, n); setMem(state.surah, [n], on); b.setAttribute("aria-pressed", on); }
-    if (b.dataset.act === "wird") { await metaP; setWird(state.surah, n); renderWirdMini(); b.textContent = "📍 تم حفظ الموضع"; setTimeout(() => { b.textContent = "📍 وصلت هنا"; }, 1500); }
+    if (b.dataset.act === "wird") { await metaP; const Wd = setWird(state.surah, n); renderWirdMini(); if (Wd.jumped) toast("تم حفظ الموضع. القفزة كبيرة فلم تُحسب صفحاتها في ورد اليوم."); b.textContent = "📍 تم حفظ الموضع"; setTimeout(() => { b.textContent = "📍 وصلت هنا"; }, 1500); }
     if (b.dataset.act === "bm") { b.setAttribute("aria-pressed", toggleBm(state.surah, n)); if (typeof renderProgressIfOpen === "function") renderProgressIfOpen(); }
     if (b.dataset.act === "from") { $("#p-from").value = n; play(state.surah, n - 1, { continuous: true }); }
     if (b.dataset.act === "recite") { setTasmee(state.surah, n); location.hash = "#tasmee"; }
@@ -1128,12 +1128,13 @@
   const memAll = () => store.get("mem", {});
   const isMem = (s, a) => (memAll()[s] || []).includes(a);
   function setMem(s, ayat, on) {
-    const M = memAll(), set = new Set(M[s] || []);
+    const M = memAll(), M0 = memAll(), set = new Set(M[s] || []);
     for (const a of ayat) on ? set.add(a) : set.delete(a);
     if (set.size) M[s] = [...set].sort((x, y) => x - y); else delete M[s];
     store.set("mem", M);
     const R = store.get("rev", {});
-    if (set.size && !R[s]) R[s] = { n: 0, last: today(), next: addDays(today(), 1) };
+    const added = on && ayat.some(a => !(M0[s] || []).includes(a));
+    if (set.size && (!R[s] || added)) R[s] = { n: 0, last: today(), next: addDays(today(), 1) };
     if (!set.size) delete R[s];
     store.set("rev", R);
   }
@@ -1143,7 +1144,7 @@
     R[s] = r; store.set("rev", R);
   }
 
-  const wirdGet = () => store.get("wird", { goal: 2, pos: 0, start: "", log: {} });
+  const wirdGet = () => { const W = store.get("wird", null), d = { goal: 2, pos: 0, start: "", log: {} }; if (!W || typeof W !== "object") return d; return { goal: +W.goal > 0 ? +W.goal : 2, pos: +W.pos >= 0 ? +W.pos : 0, start: typeof W.start === "string" ? W.start : "", log: W.log && typeof W.log === "object" ? W.log : {} }; };
   // موضع القراءة بالصفحات (بكسور الصفحة)
   function pagePos(g) {
     if (!g || !META) return 0;
@@ -1155,8 +1156,9 @@
   function setWird(s, a) {
     const W = wirdGet(), g = gIdx(s, a);
     if (!W.start) W.start = today();
-    if (g > W.pos) { const d = pagePos(g) - pagePos(W.pos); W.log[today()] = (W.log[today()] || 0) + d; }
-    W.pos = g; store.set("wird", W); return W;
+    let jumped = false;
+    if (g > W.pos) { const d = pagePos(g) - pagePos(W.pos); if (d <= Math.max(45, W.goal * 2)) W.log[today()] = (W.log[today()] || 0) + d; else jumped = true; }
+    W.pos = g; store.set("wird", W); return { ...W, jumped };
   }
   function streak(W) {
     let d = today(), n = 0;
@@ -1213,7 +1215,7 @@
       <div class="stat-row"><div class="stat"><b>${arNum(total)}</b><span>آية محفوظة</span></div><div class="stat"><b>${arNum(surahs.filter(s => M[s].length === Q[s - 1].v.length).length)}</b><span>سورة كاملة</span></div><div class="stat"><b>${arNum(due.length)}</b><span>للمراجعة اليوم</span></div></div>
       ${surahs.length ? `${due.length ? `<div class="fine-head">للمراجعة اليوم</div><ul class="plist">${due.map(row).join("")}</ul>` : ""}
         <div class="fine-head">كل المحفوظ</div><ul class="plist">${surahs.filter(s => !due.includes(s)).map(row).join("") || `<li class="small">كل المحفوظ تمت مراجعته. ما شاء الله!</li>`}</ul>`
-      : `<div class="small">في المصحف، اضغط ✓ «حفظتها» تحت كل آية تحفظها، أو بعد تسميع صحيح. يذكّرك «رتّل» بمراجعتها على فترات متباعدة (بعد يوم، ثم ٣ أيام، ثم أسبوع، ثم أسبوعين، ثم شهر) حتى تثبت.</div>`}
+      : `<div class="small">في المصحف، اضغط ✓ «حفظتها» تحت كل آية تحفظها، أو بعد تسميع صحيح. يذكّرك «رتّل» بمراجعتها على فترات متباعدة (بعد يوم، ثم ٣ أيام، ثم أسبوع، ثم أسبوعين، ثم شهر، ثم شهرين، ثم ٣ أشهر) حتى تثبت.</div>`}
     </div>`;
     const B = bms();
     const bmCard = `<div class="card"><b>العلامات 🔖</b>${B.length ? `<ul class="plist">${B.map((b, i) => `<li class="bm-row"><button class="res" data-s="${b.s}" data-a="${b.a}"><span class="ref">${esc(Q[b.s - 1].ar)} : ${arNum(b.a)}</span><span class="rq">${Q[b.s - 1].v[b.a - 1].split(" ").slice(0, 8).join(" ")}${Q[b.s - 1].v[b.a - 1].split(" ").length > 8 ? " …" : ""}</span></button><button class="btn ghost" data-bmdel="${i}" aria-label="حذف العلامة">✕</button></li>`).join("")}</ul>` : `<div class="small">لا توجد علامات. في المصحف اضغط 🔖 تحت أي آية لحفظ علامة عليها.</div>`}</div>`;
@@ -1506,7 +1508,7 @@
   const getTD = s => tdCache[s] || (tdCache[s] = fetch("data/tadabbur/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete tdCache[s]; return null; }));
   const getTW = s => twCache[s] || (twCache[s] = fetch("data/tanwir/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete twCache[s]; return null; }));
   const studyGet = () => store.get("study", { s: 1, a: 1, b: 7 });
-  const tdProg = () => store.get("td", { attempts: [], learned: {} });
+  const tdProg = () => { const P = store.get("td", null); return { attempts: P && Array.isArray(P.attempts) ? P.attempts : [], learned: P && P.learned && typeof P.learned === "object" ? P.learned : {} }; };
   let SV = { phase: "pick", tab: {}, quiz: null, qi: 0, answers: [], attempt: null };
   let pendingStudy = null;
   const shorten = (t, n = 230) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + " …" : t;
@@ -1585,11 +1587,18 @@
 
   /* ----- بناء الاختبار من المصادر ----- */
   const TJ_Q = ["izhar", "idgham_g", "idgham_ng", "iqlab", "ikhfa", "ikhfa_sh", "idgham_sh", "madd_muttasil", "madd_munfasil", "madd_lazim", "qalqala", "qalqala_k", "ghunna", "madd_arid"];
+  // مقارنة النصوص بعد حذف التشكيل وعلامات الترقيم، حتى لا يظهر خيار خاطئ مطابق للصحيح
+  const nq = t => String(t).replace(/<[^>]*>/g, "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\u0621-\u064A0-9]/g, "");
+  function distinctPick(ok, pool, n) {
+    const seen = new Set([nq(ok)]), out = [];
+    for (const x of shuffle(pool.slice())) { const k = nq(x); if (!k || seen.has(k)) continue; seen.add(k); out.push(x); if (out.length >= n) break; }
+    return out;
+  }
   async function buildQuiz(S) {
     const T = await getTafsir(S.s), su = Q[S.s - 1], qs = [], range = []; for (let a = S.a; a <= S.b; a++) range.push(a);
     // الفهم: معنى الآية
     for (const a of shuffle(range.slice()).slice(0, Math.min(4, range.length))) {
-      const ok = T.m[a - 1]; const others = shuffle(T.m.map((m, i) => i + 1).filter(i => i !== a)).slice(0, 3).map(i => T.m[i - 1]);
+      const ok = T.m[a - 1]; const others = distinctPick(ok, T.m.filter((m, i) => i !== a - 1), 3);
       if (others.length < 2) continue;
       const opts = shuffle([ok, ...others]);
       qs.push({ part: "f", kind: "معنى الآية", prompt: `<div class="rv-ayah sm">${su.v[a - 1]} <span class="num">${arNum(a)}</span></div>ما المعنى الصحيح لهذه الآية؟`, opts: opts.map(o => esc(shorten(o))), ans: opts.indexOf(ok), exp: esc(shorten(ok, 400)), src: "المختصر في تفسير القرآن الكريم" });
@@ -1597,7 +1606,8 @@
     // الفهم: معاني الكلمات
     const pairsIn = range.flatMap(a => gharibPairs(T.g[a]).map(p => [...p, a])), pairsAll = Object.keys(T.g).flatMap(k => gharibPairs(T.g[k]));
     for (const [w, m, a] of shuffle(pairsIn).slice(0, 3)) {
-      const others = shuffle(pairsAll.filter(p => p[1] !== m)).slice(0, 3).map(p => p[1]);
+      // استبعاد معاني الكلمة نفسها في مواضع أخرى (قد تكون صحيحة أيضًا)
+      const others = distinctPick(m, pairsAll.filter(p => nq(p[0]) !== nq(w)).map(p => p[1]), 3);
       if (others.length < 3) continue;
       const opts = shuffle([m, ...others]);
       qs.push({ part: "f", kind: "معنى كلمة", prompt: `ما معنى <span class="qq">﴿${esc(w)}﴾</span> في الآية ${arNum(a)}؟`, opts: opts.map(o => esc(shorten(o, 120))), ans: opts.indexOf(m), exp: `﴿${esc(w)}﴾: ${esc(m)}`, src: "الميسر في غريب القرآن" });
@@ -1617,24 +1627,30 @@
       usedRules.add(o.r.rule);
       const I = TJ.INFO[o.r.rule], cl = o.A.W[o.r.w];
       const word = cl.map((c, k) => k === o.r.k ? `<mark>${c.t}</mark>` : c.t).join("");
-      const labels = [...new Set(TJ_Q.map(r => TJ.INFO[r][0]))].filter(l => l !== I[0]);
+      // لا نعرض حكمًا آخر ينطبق على الحرف نفسه كخيار خاطئ
+      const also = new Set(o.A.R.filter(r => r.w === o.r.w && r.k === o.r.k && TJ.INFO[r.rule]).map(r => TJ.INFO[r.rule][0]));
+      const labels = [...new Set(TJ_Q.map(r => TJ.INFO[r][0]))].filter(l => l !== I[0] && !also.has(l));
       const opts = shuffle([I[0], ...shuffle(labels).slice(0, 3)]);
       qs.push({ part: "t", kind: "حكم تجويد", prompt: `ما حكم الحرف المظلَّل في <span class="qq big">${word}</span> (الآية ${arNum(o.a)})؟`, opts: opts.map(esc), ans: opts.indexOf(I[0]), exp: `${esc(I[0])}: ${esc(I[2])}`, src: "أحكام التجويد" });
     }
     // الحفظ: الآية التالية / إكمال الآية (الخيارات الخاطئة من السورة، ثم من السور المجاورة عند الحاجة)
     const extra = [S.s + 1, S.s - 1, S.s + 2].filter(x => x >= 1 && x <= 114).flatMap(x => Q[x - 1].v);
     if (range.length >= 2) {
-      const a = pick(range.slice(0, -1)), ok = su.v[a];
-      let others = shuffle(su.v.map((v, i) => i).filter(i => i !== a && i !== a - 1)).slice(0, 3).map(i => su.v[i]);
-      if (others.length < 3) others = others.concat(shuffle(extra.filter(v => v !== ok)).slice(0, 3 - others.length));
-      if (others.length >= 2) { const opts = shuffle([ok, ...others]); qs.push({ part: "h", kind: "الآية التالية", prompt: `<div class="rv-ayah sm">${su.v[a - 1]} <span class="num">${arNum(a)}</span></div>ما الآية التي تليها؟`, opts: opts.map(o => `<span class="qq">${shorten(o, 90)}</span>`), ans: opts.indexOf(ok), exp: `<span class="qq">${ok}</span>`, src: "المصحف" }); }
+      // نتجنّب آية يتكرر نصها في السورة (مثل «فبأي آلاء ربكما تكذبان») لأن ما يليها يختلف
+      const uniq = range.slice(0, -1).filter(x => su.v.filter(v => nq(v) === nq(su.v[x - 1])).length === 1);
+      const a = uniq.length ? pick(uniq) : 0, ok = a ? su.v[a] : "";
+      let others = a ? distinctPick(ok, su.v.filter((v, i) => i !== a && i !== a - 1), 3) : [];
+      if (a && others.length < 3) others = others.concat(distinctPick(ok, extra.filter(v => !others.some(o => nq(o) === nq(v))), 3 - others.length));
+      if (a && others.length >= 2) { const opts = shuffle([ok, ...others]); qs.push({ part: "h", kind: "الآية التالية", prompt: `<div class="rv-ayah sm">${su.v[a - 1]} <span class="num">${arNum(a)}</span></div>ما الآية التي تليها؟`, opts: opts.map(o => `<span class="qq">${shorten(o, 90)}</span>`), ans: opts.indexOf(ok), exp: `<span class="qq">${ok}</span>`, src: "المصحف" }); }
     }
     const longA = range.filter(a => su.v[a - 1].split(" ").length >= 6);
     if (longA.length) {
       const a = pick(longA), w = su.v[a - 1].split(" "), cut = Math.ceil(w.length / 2), ok = w.slice(cut).join(" ");
       const half = v => { const x = v.split(" "); return x.slice(Math.ceil(x.length / 2)).join(" "); };
-      let others = shuffle(su.v.map((v, i) => i + 1).filter(i => i !== a && su.v[i - 1].split(" ").length >= 4)).slice(0, 3).map(i => half(su.v[i - 1]));
-      if (others.length < 3) others = others.concat(shuffle(extra.filter(v => v.split(" ").length >= 4).map(half).filter(v => v !== ok)).slice(0, 3 - others.length));
+      // نستبعد تكملة تكوّن مع البداية نفسها آية أخرى صحيحة
+      const pre = w.slice(0, cut).join(" "), real = new Set(su.v.map(nq));
+      let others = distinctPick(ok, su.v.filter((v, i) => i !== a - 1 && v.split(" ").length >= 4).map(half).filter(h => !real.has(nq(pre + " " + h))), 3);
+      if (others.length < 3) others = others.concat(distinctPick(ok, extra.filter(v => v.split(" ").length >= 4).map(half).filter(v => !others.some(o => nq(o) === nq(v))), 3 - others.length));
       if (others.length >= 2) { const opts = shuffle([ok, ...others]); qs.push({ part: "h", kind: "أكمل الآية", prompt: `<div class="rv-ayah sm">${w.slice(0, cut).join(" ")} …</div>أكمل الآية ${arNum(a)}:`, opts: opts.map(o => `<span class="qq">${shorten(o, 90)}</span>`), ans: opts.indexOf(ok), exp: `<span class="qq">${su.v[a - 1]}</span>`, src: "المصحف" }); }
     }
     const order = { f: 0, t: 1, h: 2 };
@@ -1719,8 +1735,9 @@
   // نتيجة التسميع تعود للاختبار
   function studyRecitationDone(s, a, b, auto) {
     if (!pendingStudy || pendingStudy.s !== s || pendingStudy.a !== a || pendingStudy.b !== b || !SV.quiz || SV.quiz.id !== pendingStudy.id) return false;
+    if (!(auto && auto.locked)) return false; // لم يُتعرَّف على التلاوة: لا تُحسب، ويمكن إعادة المحاولة
     let sc = 0;
-    if (auto && auto.locked) {
+    {
       let tot = 0; for (let k = a; k <= b; k++) tot += Q[s - 1].v[k - 1].split(" ").filter(Boolean).length;
       const bad = auto.mistakes.filter(m => m.cls !== "added_word").length, fine = auto.fine && auto.fine.issues ? auto.fine.issues.length : 0;
       sc = Math.max(0, Math.round(100 * (tot - bad) / tot) - 3 * fine);
@@ -1736,8 +1753,13 @@
   }
   async function importBackup(file) {
     try {
-      const j = JSON.parse(await file.text()); if (!j || j.app !== "rattil" || !j.data) throw 0;
-      for (const [k, v] of Object.entries(j.data)) if (k.startsWith("rattil:")) localStorage.setItem(k, v);
+      const j = JSON.parse(await file.text()); if (!j || j.app !== "rattil" || !j.data || typeof j.data !== "object") throw 0;
+      const E = Object.entries(j.data).filter(([k, v]) => k.startsWith("rattil:") && typeof v === "string");
+      for (const [, v] of E) JSON.parse(v); // كل قيمة يجب أن تكون JSON صالحًا
+      if (!E.length) throw 0;
+      const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("rattil:")) old.push(k); }
+      old.forEach(k => localStorage.removeItem(k));
+      for (const [k, v] of E) localStorage.setItem(k, v);
       location.reload();
     } catch { const m = $("#bk-msg"); if (m) { m.textContent = "الملف غير صالح. اختر ملف نسخة احتياطية من «رتّل»."; m.className = "err-msg"; } }
   }
