@@ -46,7 +46,11 @@
 | تدبّر وعمل (الوقفات التدبرية، التوجيهات، العمل بالآيات) | `spa5k/tafsir_api` | — |
 | التحرير والتنوير لابن عاشور (مقتطفات) | `spa5k/tafsir_api` | — |
 | أسباب النزول | `mostafaahmed97/asbab-al-nuzul-dataset`، عن «صحيح أسباب النزول» لإبراهيم محمد العلي | — |
-| التلاوة | الشيخ الحصري، من everyayah.com | — |
+| التلاوة | ١٤ قارئًا (منهم الحصري والمنشاوي) من everyayah.com | — |
+| نطق الكلمة المفردة (تعليم الحروف) | تسجيلات quran.com كلمة بكلمة (audio.qurancdn.com) | — |
+| الأجزاء والأحزاب والصفحات | `TarteelAI/quran-data` (عن Tanzil) | — |
+| مقدمات السور في ركن الأطفال | `spa5k/tafsir_api` (نسخة «التفسير الميسر») | — |
+| تصحيحات على أخطاء في المصادر | موثّقة في `tools/data_fixes.py` | — |
 | محرّك التصحيح | [Tilawa](https://github.com/yazinsai/tilawa) | MIT (`engine/TILAWA-LICENSE.txt`) |
 | نموذج التصحيح `spliced-clean-lite` | Tilawa | CC BY 4.0 |
 | ONNX Runtime Web | Microsoft | MIT |

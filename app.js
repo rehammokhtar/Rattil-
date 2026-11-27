@@ -1334,7 +1334,7 @@
         <div class="kbtns"><button class="kbtn" id="k-all">🎧 السورة كاملة</button><button class="kbtn" id="k-mean" aria-pressed="${kidView.showMeaning}">💡 معنى الآية</button>${story >= 0 ? `<button class="kbtn" data-kstory="${story}">📚 قصة السورة</button>` : ""}</div>
         ${kidView.showMeaning ? `<div class="kmean">${esc(mean)}</div>` : ""}
       </div>
-      <details class="card"><summary><b>📖 عن سورة ${esc(su.ar)} (للوالدين)</b></summary><p>${esc(intro.name)}</p><ul>${intro.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></details>
+      <details class="card"><summary><b>📖 عن سورة ${esc(su.ar)} (للوالدين)</b></summary><p>${esc(intro.name)}</p><ul>${intro.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul><div class="small">المصدر: مقدمة السورة من نسخة «التفسير الميسر» في مشروع tafsir_api.</div></details>
       <div class="card kparent">
         <b>👨‍👩‍👧 للوالدين</b>
         <div class="small">بعد أن يقرأ الطفل السورة أمامكم من حفظه، أكّدوا حفظه لتُضاف النجمة الثالثة. يمكن أيضًا تجربة التسميع الآلي معه، والحكم الأخير لكم.</div>
