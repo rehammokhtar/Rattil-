@@ -1388,7 +1388,7 @@
     next();
   }
   function markNarr(a) { document.querySelectorAll(".kstory li").forEach(li => li.classList.toggle("narr", +li.dataset.sa === a)); const el = document.querySelector(`.kstory li[data-sa="${a}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
-  function stopNarration() { NARR = null; try { speechSynthesis.cancel(); } catch {} stopAll(); document.querySelectorAll(".kstory li.narr").forEach(li => li.classList.remove("narr")); }
+  function stopNarration() { NARR = null; try { speechSynthesis.cancel(); } catch {} try { podAudio.pause(); } catch {} stopAll(); document.querySelectorAll(".kstory li.narr").forEach(li => li.classList.remove("narr")); }
   function voiceFailed() {
     if (!NARR) return; stopNarration();
     const box = document.getElementById("k-vhelp"); if (box) box.innerHTML = VOICE_HELP;
@@ -1589,15 +1589,57 @@
   /* ===== بودكاست المقطع: تلاوة الشيخ لكل آية ثم قراءة شرحها بصوت الجهاز ===== */
   const POD_PARTS = [["m", "المعنى"], ["g", "معاني الكلمات"], ["s", "التفسير (السعدي)"], ["a", "سبب النزول"], ["d", "تدبّر وعمل"]];
   // لا يُقرأ نص القرآن بالصوت الآلي: تُحذف الاقتباسات القرآنية من النص المقروء (والآية نفسها بصوت الشيخ)
-  const podClean = t => String(t || "").replace(/﴿[^﴾]*﴾/g, " ").replace(/\{[^}]*\}/g, " ").replace(/<[^>]*>/g, " ").replace(/[«»"]/g, "").replace(/\(\s*\)/g, "").replace(/\s+/g, " ").replace(/^\s*[:،.]\s*/, "").trim();
+  // الاقتباسات القرآنية تُعلَّم (\u0001…\u0002) لتُقرأ بصوت الشيخ، ولا تُقرأ بالصوت الآلي
+  const podClean = t => String(t || "").replace(/\{([^}]*)\}/g, (m, x) => "\u0001" + x.replace(/[﴿﴾]/g, " ") + "\u0002").replace(/﴿([^﴾]*)﴾/g, "\u0001$1\u0002").replace(/<[^>]*>/g, " ").replace(/[«»"]/g, "").replace(/\(\s*\)/g, "").replace(/\s+/g, " ").replace(/^\s*[:،.]\s*/, "").trim();
   function podTexts(S, T, TD, a, parts, said) {
     const out = [], ay = Q[S.s - 1].v[a - 1];
     if (parts.m && T && T.m[a - 1]) out.push("المعنى. " + podClean(T.m[a - 1]));
-    if (parts.g && T && T.g[a]) { const g = gharibPairs(T.g[a]).map(p => podClean(p[1])).filter(Boolean); if (g.length) out.push("معاني الكلمات. " + g.map(x => x.replace(/[.؟]+$/, "")).join(". ")); }
+    if (parts.g && T && T.g[a]) { const g = gharibPairs(T.g[a]).map(p => "\u0001" + p[0] + "\u0002: " + podClean(p[1])).filter(Boolean); if (g.length) out.push("معاني الكلمات. " + g.map(x => x.replace(/[.؟]+$/, "")).join(". ")); }
     if (parts.s && T) { const r = saadiFor(T, a); if (r && !said.has(r.text)) { said.add(r.text); out.push("التفسير. " + podClean(r.text)); } }
     if (parts.a && T) { const sb = asbabFor(T, a); if (sb.length) out.push("سبب النزول. " + sb.map(x => x.o.map(podClean).join(". ")).join(". ")); }
     if (parts.d && TD) { const B = TD.b.find(b => b.ayat.includes(a)); if (B) { const W = B.w.filter(w => relevant(w.qt, ay)).map(w => podClean(w.b) + (w.q ? ". سؤال للتأمل: " + podClean(w.q) : "")), A2 = B.a.filter(x => x.qt && relevant(x.qt, ay)).map(x => podClean(x.t)); if (W.length || A2.length) out.push("تدبّر وعمل. " + W.concat(A2).join(". ")); } }
-    return out.filter(t => t.replace(/[^\u0621-\u064A]/g, "").length > 8);
+    return out.filter(t => t.replace(/\u0001[^\u0002]*\u0002/g, "").replace(/[^\u0621-\u064A]/g, "").length > 8);
+  }
+  // مطابقة الاقتباس بكلمات الآية (بالهيكل دون حروف المد والتشكيل، لاختلاف الرسم العثماني والإملائي)
+  const podSk = w => skel2(norm(w));
+  function podResolve(q, S, cur) {
+    const nums = [...q.matchAll(/[\u0660-\u0669\d]+/g)].map(m => +m[0].replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660)).filter(n => n >= 1 && n <= Q[S.s - 1].v.length);
+    const qw = q.replace(/[\u0660-\u0669\d]+/g, " ").split(/\s+/).map(podSk).filter(Boolean);
+    if (!qw.length) return null;
+    const order = [cur]; for (let a = S.a; a <= S.b; a++) if (a !== cur) order.push(a);
+    for (const a of order) {
+      const aw = Q[S.s - 1].v[a - 1].split(" ").map(podSk);
+      for (let i = 0; i + qw.length <= aw.length; i++) {
+        let ok = true; for (let k = 0; k < qw.length; k++) if (aw[i + k] !== qw[k]) { ok = false; break; }
+        if (ok) return qw.length === aw.length || qw.length > 10 ? { ayat: [a] } : { a, from: i + 1, to: i + qw.length };
+      }
+    }
+    return nums.length ? { ayat: [...new Set(nums)] } : null;
+  }
+  const podAudio = new Audio();
+  function podSay(text, S, cur, my, done) {
+    const segs = String(text).split(/(\u0001[^\u0002]*\u0002)/).filter(x => x && x.trim());
+    let i = 0;
+    const next = () => {
+      if (NARR !== my) return;
+      if (i >= segs.length) { done(); return; }
+      const g = segs[i++];
+      if (g[0] !== "\u0001") { speakChunks(g.replace(/^[\s:،.]+/, ""), next); return; }
+      const r = podResolve(g.slice(1, -1), S, cur);
+      if (!r) { next(); return; }
+      if (r.ayat) { let k = 0; const one = () => { if (NARR !== my) return; if (k >= r.ayat.length) { next(); return; } const a = r.ayat[k++]; play(S.s, a - 1, { reps: 1, onEnd: one, onErr: one }); }; one(); return; }
+      let w = r.from; const t0 = { id: 0 };
+      const word = () => {
+        if (NARR !== my) return;
+        if (w > r.to) { next(); return; }
+        const id = ++t0.id; let fin = false; const go = ok => { if (fin || id !== t0.id) return; fin = true; clearTimeout(tm); if (ok) { w++; word(); } else { w = r.to + 1; next(); } };
+        const tm = setTimeout(() => go(false), 9000);
+        podAudio.onended = () => go(true); podAudio.onerror = () => go(false);
+        podAudio.src = wbwURL(S.s, r.a, w); podAudio.play().catch(() => go(false));
+      };
+      word();
+    };
+    next();
   }
   function podBoxHTML() {
     const on = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 });
@@ -1615,15 +1657,15 @@
     const S = studyGet(), [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]);
     const parts = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 }), said = new Set();
     if (!POD_PARTS.some(([k]) => parts[k])) toast("لم يُختر شرح؛ ستُسمع تلاوة الآيات فقط.");
-    const my = NARR = { pod: true }; let a = Math.max(S.a, from || S.a);
+    let my = NARR = { pod: true }; let a = Math.max(S.a, from || S.a);
     const now = t => { const el = $("#pod-now"); if (el) el.textContent = t; };
-    my.next = () => { if (NARR !== my) return; try { speechSynthesis.cancel(); } catch {} audio.pause(); clearTimeout(P.gapTimer); P.onEnd = null; P.onErr = null; P.mode = "idle"; step(); };
+    my.next = () => { if (NARR !== my) return; const nx = my.next; my = NARR = { pod: true, started: true, next: nx }; try { speechSynthesis.cancel(); } catch {} podAudio.pause(); audio.pause(); clearTimeout(P.gapTimer); P.onEnd = null; P.onErr = null; P.mode = "idle"; step(); };
     const step = () => {
       if (NARR !== my) return;
       if (a > S.b) { NARR = null; markPod(0); now("انتهى البودكاست ✓"); return; }
       const cur = a++; markPod(cur); now(`الآية ${arNum(cur)} من ${arNum(S.b)}: تلاوة الشيخ…`);
       const texts = podTexts(S, T, TD, cur, parts, said);
-      const speak = () => { if (NARR !== my) return; now(`الآية ${arNum(cur)}: الشرح…`); speakChunks(`الآية ${arNum(cur)}. ` + texts.map(t => /[.؟!]$/.test(t) ? t : t + ".").join(" ").replace(/\.{2,}/g, "."), () => setTimeout(step, 600)); };
+      const speak = () => { if (NARR !== my) return; now(`الآية ${arNum(cur)}: الشرح…`); podSay(`الآية ${arNum(cur)}. ` + texts.map(t => /[.؟!]$/.test(t) ? t : t + ".").join(" ").replace(/\.{2,}/g, "."), S, cur, my, () => setTimeout(step, 600)); };
       play(S.s, cur - 1, { reps: 1, onEnd: () => { if (NARR === my) speak(); }, onErr: () => { if (NARR === my) speak(); } });
     };
     speakChunks(`سورة ${Q[S.s - 1].ar}، من الآية ${S.a} إلى الآية ${S.b}.`, step);
