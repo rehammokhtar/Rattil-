@@ -355,7 +355,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <div class="lessons" id="lessons"></div>
   </section>
 
-  <footer>النص القرآني: الرسم العثماني من موسوعة القرآن الكريم (QuranEnc). التلاوة: الشيخ محمود خليل الحصري (مرتّل) من everyayah.com. المعنى: «المختصر في تفسير القرآن الكريم». معاني الكلمات: «الميسر في غريب القرآن». التفسير: السعدي. أسباب النزول: «صحيح أسباب النزول» لإبراهيم محمد العلي. التصحيح الآلي: محرّك Tilawa مفتوح المصدر (رخصة MIT، والنموذج برخصة CC BY 4.0). تسجيلاتك تبقى على جهازك ولا تُرسل لأي جهة.</footer>
+  <footer>النص القرآني: الرسم العثماني من موسوعة القرآن الكريم (QuranEnc). التلاوة: الشيخ محمود خليل الحصري (مرتّل) من everyayah.com. المعنى: «المختصر في تفسير القرآن الكريم». معاني الكلمات: «الميسر في غريب القرآن». التفسير: السعدي. أسباب النزول: «صحيح أسباب النزول» لإبراهيم محمد العلي. التصحيح الآلي: محرّك Tilawa مفتوح المصدر (رخصة MIT، والنموذج برخصة CC BY 4.0). تسجيلاتك تبقى على جهازك ولا تُرسل لأي جهة. <a href="privacy.html">سياسة الخصوصية</a>.</footer>
 </main>
 
 <div class="player" id="player" hidden>
@@ -373,5 +373,6 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
 <script src="tajweed.js"></script>
 <script src="app.js"></script>
 <script type="module" src="engine/tilawa.bundle.mjs"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>
