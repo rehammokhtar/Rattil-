@@ -1529,9 +1529,8 @@
   $("#kids-top").addEventListener("click", e => { if (e.target.closest("#kid-rename")) renameKid(); });
   /* ================= تدبّر واختبر ================= */
   const MAX_STUDY = 10;
-  const tdCache = {}, twCache = {};
+  const tdCache = {};
   const getTD = s => tdCache[s] || (tdCache[s] = fetch("data/tadabbur/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete tdCache[s]; return null; }));
-  const getTW = s => twCache[s] || (twCache[s] = fetch("data/irab/" + s + ".json").then(r => r.ok ? r.json() : null).catch(() => { delete twCache[s]; return null; }));
   const studyGet = () => store.get("study", { s: 1, a: 1, b: 7 });
   const tdProg = () => { const P = store.get("td", null); return { attempts: P && Array.isArray(P.attempts) ? P.attempts : [], learned: P && P.learned && typeof P.learned === "object" ? P.learned : {} }; };
   let SV = { phase: "pick", tab: {}, quiz: null, qi: 0, answers: [], attempt: null };
@@ -1560,17 +1559,17 @@
         <label class="sel">من الآية <select id="st-a">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${i + 1 === S.a ? " selected" : ""}>${arNum(i + 1)}</option>`).join("")}</select></label>
         <label class="sel">إلى الآية <select id="st-b">${Array.from({ length: Math.min(n, S.a + MAX_STUDY - 1) - S.a + 1 }, (_, i) => `<option value="${S.a + i}"${S.a + i === S.b ? " selected" : ""}>${arNum(S.a + i)}</option>`).join("")}</select></label>
       </div>
-      <div class="small">المرحلة ١: بطاقات تعلّم لكل آية (المعنى، الكلمات، التفسير، سبب النزول، تدبّر وعمل، تحليل الكلمات وإعرابها، التجويد). المرحلة ٢: اختبار بنتيجة من ١٠٠: الفهم ٤٠ · التجويد ٢٠ · الحفظ ١٠ · التلاوة ٣٠.</div>
+      <div class="small">المرحلة ١: بطاقات تعلّم لكل آية (المعنى، الكلمات، التفسير، سبب النزول، تدبّر وعمل، التجويد). المرحلة ٢: اختبار بنتيجة من ١٠٠: الفهم ٤٠ · التجويد ٢٠ · الحفظ ١٠ · التلاوة ٣٠.</div>
       <div class="tools"><button class="btn primary" id="st-learn">📖 بدء التعلّم</button><button class="btn" id="st-quiz">📝 الاختبار مباشرة</button></div>
     </div>
     ${recent.length ? `<div class="card"><b>آخر الاختبارات</b><ul class="plist">${recent.map(t => `<li><div class="pr-top"><b>${esc(Q[t.s - 1].ar)} ${arNum(t.a)}–${arNum(t.b)}</b><span class="pill ${t.score >= 80 ? "done" : t.score >= 50 ? "wait" : "errs"}">${arNum(t.score)} / ١٠٠</span><span class="small">${esc(fmtDate(t.date))}${t.rec == null ? " · بدون تلاوة" : ""}</span></div><div class="tools"><button class="btn" data-st-open="${t.s}:${t.a}:${t.b}">فتح المقطع</button></div></li>`).join("")}</ul></div>` : ""}`;
   }
 
   /* ----- بطاقات التعلّم ----- */
-  const STABS = [["m", "المعنى"], ["g", "الكلمات"], ["s", "التفسير"], ["a", "سبب النزول"], ["d", "تدبّر وعمل"], ["l", "تحليل الكلمات"], ["t", "التجويد"]];
+  const STABS = [["m", "المعنى"], ["g", "الكلمات"], ["s", "التفسير"], ["a", "سبب النزول"], ["d", "تدبّر وعمل"], ["t", "التجويد"]];
   async function learnHTML() {
     const S = studyGet(), su = Q[S.s - 1];
-    const [T, TD, TW] = await Promise.all([getTafsir(S.s), getTD(S.s), getTW(S.s)]);
+    const [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]);
     const L = tdProg().learned;
     let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 بدء الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button></div>
       <div class="card"><b>سورة ${esc(su.ar)} · الآيات ${arNum(S.a)}–${arNum(S.b)}</b><div class="meter"><i style="width:${100 * countLearned(S) / (S.b - S.a + 1)}%"></i></div><div class="small">فهمت ${arNum(countLearned(S))} من ${arNum(S.b - S.a + 1)} آيات</div></div>`;
@@ -1580,14 +1579,14 @@
         <div class="rv-ayah">${tjHTML(su.v[a - 1]).join(" ")} <span class="num">${arNum(a)}</span></div>
         <div class="tj-tip" hidden></div>
         <div class="ptabs" role="tablist">${STABS.map(([t, l]) => `<button role="tab" data-stab="${t}" aria-selected="${t === k}">${l}</button>`).join("")}</div>
-        <div class="pbody stbody">${await studyBody(S.s, a, k, T, TD, TW)}</div>
+        <div class="pbody stbody">${await studyBody(S.s, a, k, T, TD)}</div>
         <div class="tools"><button class="btn" data-stplay="${a}">▶ استماع</button><button class="btn${done ? " okb" : ""}" data-stdone="${a}" aria-pressed="${!!done}">${done ? "✓ فهمتها" : "فهمت الآية"}</button></div>
       </div>`;
     }
     return html;
   }
   function countLearned(S) { const L = tdProg().learned; let n = 0; for (let a = S.a; a <= S.b; a++) if (L[S.s + ":" + a]) n++; return n; }
-  async function studyBody(s, a, k, T, TD, TW) {
+  async function studyBody(s, a, k, T, TD) {
     if (k === "m") return T ? `${esc(T.m[a - 1] || "")}<span class="src">المختصر في تفسير القرآن الكريم</span>` : "";
     if (k === "g") return T && T.g[a] ? `${fmt(T.g[a])}<span class="src">الميسر في غريب القرآن</span>` : "لا توجد كلمات غريبة في هذه الآية.";
     if (k === "s") return T ? (() => { const r = saadiFor(T, a); return r ? `${r.from !== a ? `<span class="small">تفسير هذه الآية مع ما قبلها ابتداءً من الآية ${arNum(r.from)}:</span>\n` : ""}${fmt(r.text)}<span class="src">تفسير السعدي</span>` : ""; })() : "";
@@ -1600,11 +1599,6 @@
       return `${W.map(w => `<div class="occ"><b class="qq">${esc(w.qt)}</b>\n${fmt(w.b)}${w.q ? `<div class="stq">💭 سؤال للتأمل: ${esc(w.q)}</div>` : ""}</div>`).join("")}
         ${G.length ? `<div class="fine-head">التوجيهات</div><ul>${G.map(g => `<li>${esc(g.t)}</li>`).join("")}</ul>` : ""}
         ${A2.length ? `<div class="fine-head">العمل بالآيات</div><ul>${A2.map(x => `<li>${esc(x.t)}</li>`).join("")}</ul>` : ""}<span class="src">تدبّر وعمل</span>`;
-    }
-    if (k === "l") {
-      const w = TW && TW.w && TW.w[a - 1], t = TW && TW.t && TW.t[a - 1];
-      return (w ? `<div class="small">نوع كل كلمة: اسم أو فعل أو حرف، ومفرد أو جمع، ومذكر أو مؤنث، وزمن الفعل، والجذر.</div>${fmt(w)}<span class="src">تحليل كلمات القرآن</span>` : "")
-        + (t ? `<details class="irab"><summary>الإعراب التفصيلي</summary>${fmt(t)}<span class="src">الإعراب الميسر</span></details>` : "");
     }
     if (k === "t") {
       const { words, W, R } = tjAnalyze(Q[s - 1].v[a - 1]); const seen = new Set();
@@ -1744,7 +1738,7 @@
     if (t.dataset.stplay) { play(S.s, +t.dataset.stplay - 1, { reps: 1 }); return; }
     if (t.dataset.stOpen) { const [s, a, b] = t.dataset.stOpen.split(":").map(Number); store.set("study", { s, a, b }); SV.phase = "learn"; renderStudy(); return; }
     if (t.dataset.stdone) { const P = tdProg(), k = S.s + ":" + t.dataset.stdone; if (P.learned[k]) delete P.learned[k]; else P.learned[k] = 1; store.set("td", P); SV.phase = "learn"; renderStudy(); return; }
-    if (t.dataset.stab) { const card = t.closest("[data-sa]"), a = +card.dataset.sa; SV.tab[a] = t.dataset.stab; card.querySelectorAll("[data-stab]").forEach(b => b.setAttribute("aria-selected", b === t)); const [T, TD, TW] = await Promise.all([getTafsir(S.s), getTD(S.s), getTW(S.s)]); card.querySelector(".stbody").innerHTML = await studyBody(S.s, a, t.dataset.stab, T, TD, TW); return; }
+    if (t.dataset.stab) { const card = t.closest("[data-sa]"), a = +card.dataset.sa; SV.tab[a] = t.dataset.stab; card.querySelectorAll("[data-stab]").forEach(b => b.setAttribute("aria-selected", b === t)); const [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]); card.querySelector(".stbody").innerHTML = await studyBody(S.s, a, t.dataset.stab, T, TD); return; }
     if (t.dataset.sto != null && SV.quiz) { SV.quiz.ans[SV.qi] = +t.dataset.sto; renderStudy(); return; }
     if (t.id === "st-next") { if (SV.qi + 1 < SV.quiz.qs.length) { SV.qi++; renderStudy(); } else { SV.phase = "result"; saveAttempt(); renderStudy(); } window.scrollTo(0, 0); return; }
     if (t.id === "st-rec") { pendingStudy = { id: SV.quiz.id, s: S.s, a: S.a, b: S.b }; startTasmeeRange(S.s, S.a, S.b); return; }

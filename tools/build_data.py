@@ -9,7 +9,7 @@
 المصادر (تُحمَّل تلقائيًا بـ git و npm و curl):
   - quran-json (npm)                     نص المصحف بالرسم العثماني (QuranEnc)
   - spa5k/tafsir_api (GitHub)            المختصر، الميسر في غريب القرآن، السعدي، التفسير الميسر،
-                                         تدبر وعمل، الإعراب الميسر
+                                         تدبر وعمل
   - mostafaahmed97/asbab-al-nuzul-dataset صحيح أسباب النزول
   - TarteelAI/quran-assets               بيانات الأجزاء والأحزاب والصفحات (Tanzil)
 """
@@ -18,7 +18,7 @@ import argparse, json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 TAFSIR_EDITIONS = ["ar-tafsir-al-mukhtasar", "al-muyassar-fi-al-gharib", "ar-tafseer-al-saddi",
-                   "ar-tafsir-muyassar", "tadabbur-wa-amal", "al-i-rab-al-muyassar", "tahlil-kalimat-al-qur-an"]
+                   "ar-tafsir-muyassar", "tadabbur-wa-amal"]
 
 def sh(cmd, cwd=None):
     print("$", cmd); subprocess.run(cmd, shell=True, check=True, cwd=cwd)
@@ -143,10 +143,6 @@ def build_study(src, Q):
         for b in uniq_blocks(src, "tadabbur-wa-amal", s):
             W, G, Ac = parse_tadabbur(b["text"]); res.append({"ayat": b["ayat"], "w": W, "g": G, "a": Ac})
         wjson(os.path.join(DATA, "tadabbur", f"{s}.json"), {"b": res})
-        ir = sorted(tafsir(src, "al-i-rab-al-muyassar", s), key=lambda x: x["ayah"])
-        assert [x["ayah"] for x in ir] == list(range(1, len(su["v"]) + 1)), s
-        tk = sorted(tafsir(src, "tahlil-kalimat-al-qur-an", s), key=lambda x: x["ayah"]); assert len(tk) == len(ir), s
-        wjson(os.path.join(DATA, "irab", f"{s}.json"), {"t": [x["text"].strip() for x in ir], "w": [x["text"].strip() for x in tk]})
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--src", default=os.path.join(ROOT, "sources"))
