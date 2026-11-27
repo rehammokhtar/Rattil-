@@ -621,7 +621,7 @@
     const ends = new Set(), waslStart = new Set();
     for (let k = 0; k < R.o.length; k++) { const e = (k + 1 < R.o.length ? R.o[k + 1] : m) - 1; ends.add(e); ends.add(e - 1); if (k > 0 && R.w[k] && R.w[k][0] === "\u0671") waslStart.add(R.o[k]); }
     const delOrig = del;
-    const delC = i => (ends.has(i) && i < m - 1 && (tokCls(E[i]) === "v" || (E[i] === "\u0646" && tokCls(E[i - 1]) === "v"))) ? 0.2 : delOrig(i);
+    const delC = i => i < 3 ? 0.3 : (ends.has(i) && i < m - 1 && (tokCls(E[i]) === "v" || (E[i] === "\u0646" && tokCls(E[i - 1]) === "v"))) ? 0.2 : delOrig(i);
     const insC = (i, j) => (waslStart.has(i) && (O[j] === "\u0621" || (tokCls(O[j]) === "v" && O[j - 1] === "\u0621"))) ? 0.2 : ins(j);
     const D = new Float32Array((m + 1) * W), B = new Uint8Array((m + 1) * W);
     for (let i = 1; i <= m; i++) { D[i * W] = D[(i - 1) * W] + delC(i - 1); B[i * W] = 2; }
@@ -647,6 +647,7 @@
     const prevCons = i0 => { for (let k = i0 - 1; k >= 0; k--) if (tokCls(E[k]) === "c") return E[k]; return ""; };
     const issues = [];
     const add = (i0, kind, msg, tip) => { const w = wordOf[i0] + 1; if (skipWords.has(w)) return;
+      if (i0 < 3 && (/^(سكّنتِ|أسقطتِ)/.test(msg) || kind === "مخرج")) return;
       if (ends.has(i0) && i0 < m - 1 && (/^(سكّنتِ|أسقطتِ)/.test(msg) || (kind === "مخرج" && msg.includes("«\u0621»")))) return; issues.push({ w, kind, msg, tip: tip || "", t: timeOf(i0) }); };
     // على مستوى المقاطع المكررة: المد والغنة والشدة
     for (let s0 = 0; s0 < m;) {
@@ -679,8 +680,9 @@
       if (cnt === 1) {
         const j0 = al[s0];
         if (cl === "v") {
-          if (j0 >= 0 && tokCls(O[j0]) === "v" && O[j0] !== ch && conf(j0) >= 0.55) add(s0, "حركة", `نطقتِ ${VNAME[O[j0]]} بدل ${VNAME[ch]} على «${C}»`, "");
-          else if (j0 < 0 && nearOk && !(insAt[s0 + 1] || []).some(k => tokCls(O[k]) === "v")) add(s0, "حركة", `سكّنتِ «${C}» والصواب ${VNAME[ch]}`, "");
+          const ctxOk = k => k >= 0 && k < m && al[k] >= 0 && O[al[k]] === E[k] && conf(al[k]) >= 0.7;
+          if (j0 >= 0 && tokCls(O[j0]) === "v" && O[j0] !== ch && conf(j0) >= 0.8 && ctxOk(s0 - 1) && (s0 + 1 >= m || tokCls(E[s0 + 1]) !== "c" || ctxOk(s0 + 1))) add(s0, "حركة", `نطقتِ ${VNAME[O[j0]]} بدل ${VNAME[ch]} على «${C}»`, "");
+          else if (j0 < 0 && ctxOk(s0 - 1) && ctxOk(s0 + 1) && !(insAt[s0 + 1] || []).some(k => tokCls(O[k]) === "v")) add(s0, "حركة", `سكّنتِ «${C}» والصواب ${VNAME[ch]}`, "");
         } else if (cl === "c") {
           if (j0 >= 0 && tokCls(O[j0]) === "c" && O[j0] !== ch && conf(j0) >= 0.6) add(s0, "مخرج", `نطقتِ «${O[j0]}» بدل «${ch}»`, makhTip(ch, O[j0]));
           else if (j0 < 0 && nearOk) add(s0, "حرف", `أسقطتِ حرف «${ch}»`, "");
@@ -695,7 +697,7 @@
     const per = {}; const out = [];
     for (const x of issues) { per[x.w] = (per[x.w] || 0) + 1; if (per[x.w] <= 3) out.push(x); }
     const wt = R.o.map((o, k) => { const e = k + 1 < R.o.length ? R.o[k + 1] : m; for (let q = o; q < e; q++) if (al[q] >= 0) return Math.round(obs[al[q]].t); return null; });
-    return { unclear: false, issues: out.slice(0, 40), wt };
+    return { unclear: false, issues: out.slice(0, 40), wt, heard: O.join("").slice(0, 3000), ref: R.p };
   }
 
   /* ================= سجل التلاوات (محفوظ على هذا الجهاز) ================= */
@@ -801,14 +803,15 @@
   function fineHTML(x) {
     const F = x.auto && x.auto.fine;
     if (!F) return `<div class="small">فحص التشكيل والتجويد غير متاح لهذا التسجيل.</div>`;
-    if (F.unclear) return `<div class="note warn">الصوت غير واضح بما يكفي لفحص التشكيل والتجويد. أعيدي التسجيل قريبًا من الجوال في مكان هادئ.</div>`;
+    const dbg = F.heard ? `<details class="small dbg"><summary>تفاصيل ما سمعه المحرّك</summary><div>الصحيح: <span class="ph">${esc(pretty(F.ref || ""))}</span></div><div>سمعتُ: <span class="ph">${esc(pretty(F.heard))}</span></div></details>` : "";
+    if (F.unclear) return dbg + `<div class="note warn">الصوت غير واضح بما يكفي لفحص التشكيل والتجويد. أعيدي التسجيل قريبًا من الجوال في مكان هادئ.</div>`;
     const iss = F.issues.filter(it => ["حركة", "مخرج", "حرف", "شدة"].includes(it.kind));
-    if (!iss.length) return `<div class="fine-head">الحركات والحروف</div><div class="good-msg">لم ألحظ أخطاء في الحركات والشدة ومخارج الحروف.</div>`;
+    if (!iss.length) return `<div class="fine-head">الحركات والحروف</div><div class="good-msg">لم ألحظ أخطاء في الحركات والشدة ومخارج الحروف.</div>` + dbg;
     const byW = {}; for (const it of iss) (byW[it.w] = byW[it.w] || []).push(it);
     return `<div class="fine-head">الحركات والحروف <span class="pill wait">تقديري</span></div>
       <ul class="marks fine">${Object.keys(byW).map(w => { const rw = refWord(x.surah, x.ayah, +w); const its = byW[w];
         return `<li><span class="qq">${rw.text}</span>${its.map(it => `<span class="fi"><b>${esc(it.kind)}:</b> ${esc(it.msg)}${it.tip ? `<span class="small"> — ${esc(it.tip)}</span>` : ""}</span>`).join("")}
-          <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${its[0].t + 2000}">▶ تلاوتي هنا</button></span></li>`; }).join("")}</ul>`;
+          <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${its[0].t + 2000}">▶ تلاوتي هنا</button></span></li>`; }).join("")}</ul>` + dbg;
   }
   const RK = { ghunna: ["غنة", "شدة"], idgham_g: ["غنة", "شدة"], idgham_sh: ["غنة", "شدة"], ikhfa: ["إخفاء", "غنة"], ikhfa_sh: ["إخفاء", "غنة"], iqlab: ["إخفاء", "غنة"],
     madd_muttasil: ["مد"], madd_munfasil: ["مد"], madd_lazim: ["مد"], madd_arid: ["مد"], madd_leen: ["مد"], qalqala: ["قلقلة"], qalqala_k: ["قلقلة"] };
@@ -839,7 +842,7 @@
       ${measurable && totN ? `<div class="result-score">التجويد: ${arNum(okN)} من ${arNum(totN)} صحيحة <span class="pill wait">تقديري</span></div>` : ""}
       ${!AU ? `<div class="small">سجّلي تلاوتك ليقيّم «رتّل» كل حكم آليًا.</div>` : !measurable ? `<div class="small">لم أستطع تقييم الأحكام آليًا لهذا التسجيل؛ قارني بالسماع.</div>` : ""}
       ${checks.length ? `<ul class="checks">${rows}</ul>` : `<div class="small">لا توجد أحكام بارزة في هذه الآية.</div>`}
-      <div class="small">أقيّم آليًا: الغنة والإخفاء والإدغام والإقلاب والمدود والقلقلة. أما الإظهار والتفخيم والترقيق فقارنيها بالسماع. التقييم تقديري وقد يخطئ، فاستمعي للشيخ عند كل حكم.</div>
+      <div class="small">أقيّم آليًا: الغنة والإخفاء والإدغام والإقلاب والمدود والقلقلة. أما الإظهار والتفخيم والترقيق فقارنيها بالسماع؛ لأن المحرّك يكتب لام الجلالة المفخّمة والمرققة بالحرف نفسه، فلا يفرّق بينهما. التقييم تقديري وقد يخطئ، فاستمعي للشيخ عند كل حكم.</div>
     </div>`;
   }
   function renderDetail() {
