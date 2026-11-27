@@ -391,13 +391,13 @@
       { n: "الميم المشددة", l: "مّ", x: "أطل الغنة حركتين.", ex: [78, 1, "عَمَّ"] }
     ] },
     { t: "القلقلة", d: "اضطراب في الصوت عند نطق حروف «قطب جد» إذا كانت ساكنة، حتى يُسمع لها نبرة قوية.", rules: [
-      { n: "القلقلة الصغرى", l: "ق ط ب ج د", x: "إذا كان الحرف ساكنًا في وسط الكلام.", ex: [112, 3, "لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ"] },
+      { n: "القلقلة الصغرى", l: "ق ط ب ج د", x: "إذا كان الحرف ساكنًا في وسط الكلام.", ex: [112, 3, "لَمۡ يَلِدۡ"] },
       { n: "القلقلة الكبرى", l: "ق ط ب ج د", x: "إذا كان الحرف في آخر الكلمة ووقفت عليه، وتكون أوضح.", ex: [113, 1, "ٱلۡفَلَقِ"] },
       { n: "قلقلة الحرف المشدد عند الوقف", l: "ب", x: "عند الوقف على حرف مشدد من حروف القلقلة تكون القلقلة أقوى ما يكون.", ex: [111, 1, "وَتَبَّ"] }
     ] },
     { t: "المدود", d: "المد إطالة الصوت بحرف المد (ا، و، ي). يقاس المد بالحركات، والحركة بقدر قبض الإصبع أو بسطه.", rules: [
       { n: "المد الطبيعي — حركتان", l: "ا و ي", x: "حرف مد لا يأتي بعده همز ولا سكون.", ex: [1, 4, "مَٰلِكِ"] },
-      { n: "المد المتصل — ٤ أو ٥ حركات", l: "مد + همزة في الكلمة نفسها", x: "يجب مدّه أربع أو خمس حركات.", ex: [110, 1, "جَآءَ"] },
+      { n: "المد المتصل — ٤ أو ٥ حركات", l: "مد + همزة في الكلمة نفسها", x: "يجب مدّه أربع أو خمس حركات، ويجوز ست عند الوقف إذا كانت الهمزة آخر الكلمة.", ex: [110, 1, "جَآءَ"] },
       { n: "المد المنفصل — ٤ أو ٥ حركات", l: "مد آخر كلمة + همزة أول التي بعدها", x: "يمد أربع أو خمس حركات في رواية حفص من طريق الشاطبية.", ex: [108, 1, "إِنَّآ أَعۡطَيۡنَٰكَ"] },
       { n: "المد العارض للسكون — ٢ أو ٤ أو ٦", l: "عند الوقف", x: "إذا وقفت على كلمة قبل آخرها حرف مد.", ex: [1, 3, "ٱلرَّحِيمِ"] },
       { n: "المد اللازم — ٦ حركات", l: "مد + حرف مشدد", x: "يجب مده ست حركات دائمًا.", ex: [1, 7, "وَلَا ٱلضَّآلِّينَ"] },
@@ -442,7 +442,7 @@
   });
 
   /* ================= تلوين التجويد ================= */
-  const PRI = { madd_lazim: 9, madd_muttasil: 8, madd_munfasil: 7, iqlab: 7, idgham_g: 6, idgham_ng: 6, ikhfa: 6, ikhfa_sh: 6, idgham_sh: 6, ghunna: 5, qalqala: 5, qalqala_k: 5, tafkheem_j: 4, tarqeeq_j: 4, madd_arid: 4, madd_leen: 4, izhar: 3, izhar_sh: 3, shamsiyya: 2, idgham_l: 2, silent: 1 };
+  const PRI = { madd_lazim: 9, madd_ain: 8, madd_muttasil: 8, madd_munfasil: 7, iqlab: 7, idgham_g: 6, idgham_ng: 6, ikhfa: 6, ikhfa_sh: 6, idgham_sh: 6, ghunna: 5, qalqala: 5, qalqala_k: 5, tafkheem_j: 4, tarqeeq_j: 4, madd_arid: 4, madd_leen: 4, izhar: 3, izhar_sh: 3, shamsiyya: 2, idgham_l: 2, silent: 1 };
   const tjCache = new Map();
   function tjAnalyze(text) { if (!tjCache.has(text)) tjCache.set(text, TJ.analyze(text)); return tjCache.get(text); }
   function tjHTML(text) {
@@ -511,7 +511,7 @@
       .map(m => ({ a: m.location.ayah, w: m.location.word, cls: m.errorClass, exp: m.expected || "", obs: m.observed || "", t: Math.round(m.timeMs || 0) }));
     let fine = null;
     try { if (locked || obs.length > 5) fine = fineCheck(s, a, b, obs, new Set(mistakes.filter(m => m.cls !== "added_word").map(m => m.a + ":" + m.w))); } catch (e) { console.error(e); }
-    if (!locked && fine && !fine.unclear && obs.length > 5) locked = true;
+    if (!locked && reached && fine && !fine.unclear && obs.length > 5) locked = true;
     return { v: 2, locked, reached, mistakes, fine };
   }
   async function analyze(blob, s, a, onStep, b) {
@@ -681,6 +681,14 @@
       for (let q = R.o[k]; q < R.o[k + 1]; q++) ayahTail.add(q); ayahStart.add(R.o[k + 1]);
       if (R.w[k + 1] && R.w[k + 1][0] === "\u0671") { optStart.add(R.o[k + 1]); optStart.add(R.o[k + 1] + 1); }
     }
+    // مواضع الوقف الجائز (علامات الوقف) وآخر المقطع: يُعذر فيها السكون وسقوط التنوين وقصر الغنة، وتشديد أول الكلمة التالية
+    const stopTok = new Set(), afterStop = new Set();
+    const lastW = R.o.length - 1;
+    for (let k = 0; k < R.o.length; k++) {
+      const [ia, iw] = R.map[k], tw = (Q[s - 1].v[ia - 1].split(" ")[iw - 1] || "");
+      const e = k + 1 < R.o.length ? R.o[k + 1] : m;
+      if (k === lastW || /[\u06D6-\u06D8\u06DA\u06DB]/.test(tw)) { for (let q = Math.max(R.o[k], e - 4); q < e; q++) stopTok.add(q); if (k + 1 < R.o.length) { afterStop.add(R.o[k + 1]); afterStop.add(R.o[k + 1] + 1); } }
+    }
     const delOrig = del;
     const delC = i => i < 3 || optStart.has(i) ? 0.3 : (ends.has(i) && i < m - 1 && (tokCls(E[i]) === "v" || (E[i] === "\u0646" && tokCls(E[i - 1]) === "v"))) ? 0.2 : delOrig(i);
     const insC = (i, j) => ((waslStart.has(i) && (O[j] === "\u0621" || (tokCls(O[j]) === "v" && O[j - 1] === "\u0621"))) || (ayahStart.has(i) && tokCls(O[j]) !== "c")) ? 0.2 : ins(j);
@@ -710,6 +718,8 @@
     const add = (i0, kind, msg, tip) => { const [ia, iw] = R.map[wordOf[i0]]; if (skipWords.has(ia + ":" + iw)) return; const w = iw;
       if (ayahTail.has(i0) && ["حركة", "مد", "قلقلة"].includes(kind)) return;
       if (optStart.has(i0)) return;
+      if (stopTok.has(i0) && (["حركة", "غنة", "إخفاء", "قلقلة"].includes(kind) || /^(سُكّن|سقط|زيادة في المد)/.test(msg))) return;
+      if (afterStop.has(i0) && (kind === "شدة" || /^سقط/.test(msg))) return;
       if (i0 < 3 && (/^(سُكّن|سقط)/.test(msg) || kind === "مخرج")) return;
       if (ends.has(i0) && i0 < m - 1 && (/^(سُكّن|سقط)/.test(msg) || (kind === "مخرج" && msg.includes("«\u0621»")))) return; issues.push({ a: ia, w, kind, msg, tip: tip || "", t: timeOf(i0) }); };
     // على مستوى المقاطع المكررة: المد والغنة والشدة
@@ -885,16 +895,16 @@
     if (!F) return `<div class="small">فحص التشكيل والتجويد غير متاح لهذا التسجيل.</div>`;
     const dbg = F.heard ? `<details class="small dbg"><summary>تفاصيل ما سمعه المحرّك</summary><div>الصحيح: <span class="ph">${esc(pretty(F.ref || ""))}</span></div><div>سمعتُ: <span class="ph">${esc(pretty(F.heard))}</span></div></details>` : "";
     if (F.unclear) return dbg + `<div class="note warn">الصوت غير واضح بما يكفي لفحص التشكيل والتجويد. يُستحسن إعادة التسجيل قريبًا من الجوال في مكان هادئ.</div>`;
-    const iss = F.issues.filter(it => ["حركة", "مخرج", "حرف", "شدة"].includes(it.kind));
-    if (!iss.length) return `<div class="fine-head">الحركات والحروف</div><div class="good-msg">لم ألحظ أخطاء في الحركات والشدة ومخارج الحروف.</div>` + dbg;
+    const iss = F.issues; // كل ملاحظة تُحسب تظهر هنا
+    if (!iss.length) return `<div class="fine-head">الحركات والحروف والتجويد</div><div class="good-msg">لم ألحظ أخطاء في الحركات والشدة ومخارج الحروف والمدود والغنة.</div>` + dbg;
     const byW = {}; for (const it of iss) (byW[it.w] = byW[it.w] || []).push(it);
-    return `<div class="fine-head">الحركات والحروف <span class="pill wait">تقديري</span></div>
+    return `<div class="fine-head">الحركات والحروف والتجويد <span class="pill wait">تقديري</span></div>
       <ul class="marks fine">${Object.keys(byW).map(w => { const rw = refWord(x.surah, x.ayah, +w); const its = byW[w];
         return `<li><span class="qq">${rw.text}</span>${its.map(it => `<span class="fi"><b>${esc(it.kind)}:</b> ${esc(it.msg)}${it.tip ? `<span class="small"> — ${esc(it.tip)}</span>` : ""}</span>`).join("")}
           <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${its[0].t + 2000}">▶ تلاوتي هنا</button></span></li>`; }).join("")}</ul>` + dbg;
   }
   const RK = { ghunna: ["غنة", "شدة"], idgham_g: ["غنة", "شدة"], idgham_sh: ["غنة", "شدة"], ikhfa: ["إخفاء", "غنة"], ikhfa_sh: ["إخفاء", "غنة"], iqlab: ["إخفاء", "غنة"],
-    madd_muttasil: ["مد"], madd_munfasil: ["مد"], madd_lazim: ["مد"], madd_arid: ["مد"], madd_leen: ["مد"], qalqala: ["قلقلة"], qalqala_k: ["قلقلة"] };
+    madd_muttasil: ["مد"], madd_munfasil: ["مد"], madd_lazim: ["مد"], qalqala: ["قلقلة"] }; // ما لا يقيسه المحرّك بدقة يُقارن بالسماع
   function tajweedCard(x, checks, A) {
     const AU = x.auto, F = AU && AU.fine;
     const measurable = !!(AU && AU.locked && F && !F.unclear) && refWord(x.surah, x.ayah, 1).idx >= 0;
@@ -903,12 +913,13 @@
     const rows = checks.map(({ r }) => {
       const I = TJ.INFO[r.rule], kinds = RK[r.rule], refW = r.w + 1;
       let v;
-      if (!kinds) v = { t: "ear", label: "المقارنة بالسماع" };
+      const into = r.w2 != null && A.W[r.w2] && A.W[r.w2][r.k2];
+      if (!kinds || (r.rule === "idgham_g" && into && "وي".includes(into.b))) v = { t: "ear", label: "المقارنة بالسماع" };
       else if (!measurable) v = { t: "na", label: "لم يُقيَّم" };
       else if (wordErr.has(refW)) { v = { t: "bad", label: "الكلمة نفسها قُرئت خطأ" }; totN++; }
       else {
         let its = F.issues.filter(it => it.w === refW && kinds.includes(it.kind));
-        if (kinds[0] === "مد") { const c = A.W[r.w][r.k], L = c.b; const nm = /[\u064A\u06E6]/.test(L) ? MNAME["\u06E6"] : /[\u0648\u06E5]/.test(L) ? MNAME["\u06E5"] : MNAME["\u0627"]; its = its.filter(it => it.msg.includes(nm)); }
+        if (kinds[0] === "مد") { const c = A.W[r.w][r.k], L = c.b; if ("اوىيۥۦ".includes(L)) { const nm = /[\u064A\u0649\u06E6]/.test(L) ? MNAME["\u06E6"] : /[\u0648\u06E5]/.test(L) ? MNAME["\u06E5"] : MNAME["\u0627"]; its = its.filter(it => it.msg.includes(nm)); } }
         totN++; if (its.length) v = { t: "bad", label: its.map(it => it.msg).join("، ") }; else { v = { t: "ok", label: "صحيح" }; okN++; }
       }
       const t = F && F.wt && F.wt[r.w] != null ? F.wt[r.w] : null;
@@ -922,7 +933,7 @@
       ${measurable && totN ? `<div class="result-score">التجويد: ${arNum(okN)} من ${arNum(totN)} صحيحة <span class="pill wait">تقديري</span></div>` : ""}
       ${!AU ? `<div class="small">بعد تسجيل التلاوة يقيّم «رتّل» كل حكم آليًا.</div>` : !measurable ? `<div class="small">تعذّر تقييم الأحكام آليًا لهذا التسجيل؛ المقارنة هنا بالسماع.</div>` : ""}
       ${checks.length ? `<ul class="checks">${rows}</ul>` : `<div class="small">لا توجد أحكام بارزة في هذه الآية.</div>`}
-      <div class="small">أقيّم آليًا: الغنة والإخفاء والإدغام والإقلاب والمدود والقلقلة. أما الإظهار والتفخيم والترقيق فتُقارن بالسماع؛ لأن المحرّك يكتب لام الجلالة المفخّمة والمرققة بالحرف نفسه، فلا يفرّق بينهما. التقييم تقديري وقد يخطئ، فيُستحسن الاستماع للشيخ عند كل حكم.</div>
+      <div class="small">أقيّم آليًا: الغنة والإخفاء والإدغام والإقلاب والمد المتصل والمنفصل واللازم والقلقلة الصغرى. أما الإظهار والتفخيم والترقيق والمد العارض ومد اللين والقلقلة عند الوقف فتُقارن بالسماع؛ لأن المحرّك يكتب لام الجلالة المفخّمة والمرققة بالحرف نفسه، فلا يفرّق بينهما. التقييم تقديري وقد يخطئ، فيُستحسن الاستماع للشيخ عند كل حكم.</div>
     </div>`;
   }
   // نتيجة آية واحدة من تلاوة تشمل عدة آيات

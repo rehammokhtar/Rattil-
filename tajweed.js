@@ -3,18 +3,23 @@
 const TJ = (() => {
   const VOWELS = "َُِ";            // فتحة ضمة كسرة
   const TANWEEN = "ًࣰٌࣱٍࣲٖٗٞ";
-  const SHADDA = "ّ", SUKUN = "ْۡ", MADDAH = "ٓ", DAGGER = "ٰ", SILENT = "۟";
+  const SHADDA = "ّ", SUKUN = "ۡ", MADDAH = "ٓ", DAGGER = "ٰ", SILENT = "۟\u0652\u06E0"; // الصفر المستدير والمستطيل: حرف لا يُنطق في الوصل
   const IQLAB_MARK = "ۭۢ";
   const HAMZA = "ءأإؤئ";
   const HALQ = "ءأإؤئهعحغخ";
   const QALQALA = "قطبجد";
   const isMark = c => /[ؐ-ًؚ-ٰٟۖ-ۜ۟-۪ۤۧۨ-ۭ࣓-ࣿ]/.test(c);
-  const isWaqf = c => /[ۖ-ۜ]/.test(c);
+  const isWaqf = c => /[ۖ-ۜ۩]/.test(c);
+  const STOP = /[\u06D8\u06DC]/; // الوقف اللازم «ۘ» والسكت «ۜ»: لا تُطبَّق أحكام الوصل عبرهما
 
   function clusters(word) {
     const out = [];
-    for (const ch of word) {
-      const last = out[out.length - 1];
+    const chars = [...word];
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i], last = out[out.length - 1];
+      // همزة على كرسي بعد التطويل «ـٔ» حرف مستقل؛ و«يٕ» همزة على ياء
+      if (ch === "\u0640" && /[\u0654\u0655]/.test(chars[i + 1] || "")) { out.push({ b: "ء", m: "", t: ch + chars[i + 1] }); i++; continue; }
+      if (/[\u0654\u0655]/.test(ch) && last && "يىو".includes(last.b)) { last.b = last.b === "و" ? "ؤ" : "ئ"; last.t += ch; continue; }
       if ((isMark(ch) || ch === "\u0640") && last) { last.t += ch; if (!isWaqf(ch) && ch !== "\u0640") last.m += ch; }
       else out.push({ b: ch, m: "", t: ch });
     }
@@ -23,7 +28,7 @@ const TJ = (() => {
   const has = (c, set) => [...c.m].some(x => set.includes(x));
   const vowelOf = c => (c.m.match(/[\u064E\u064F\u0650\u064B-\u064D\u08F0-\u08F2\u0656\u0657\u065E]/) || [""])[0];
   const isBare = c => !has(c, VOWELS + TANWEEN + SHADDA + SUKUN + DAGGER + MADDAH);
-  const silent = c => c.m.includes(SILENT);
+  const silent = c => [...c.m].some(x => SILENT.includes(x));
 
   // الحرف المنطوق التالي بعد الموضع (w,k) في الوصل
   function nextSpoken(W, w, k) {
@@ -37,6 +42,7 @@ const TJ = (() => {
         if (isBare(c) && "اىو".includes(c.b) && !(i > w && j === 0)) continue; // ألف بعد تنوين الفتح وحروف المد الساكنة
         return { c, w: i, k: j, crossed };
       }
+      if (cl.some(c => STOP.test(c.t))) return null;
       i++; j = 0; crossed = true;
     }
     return null;
@@ -54,8 +60,9 @@ const TJ = (() => {
       for (let k = 0; k < cl.length; k++) {
         const c = cl[k];
         // النون والميم المشددتان
-        if ((c.b === "ن" || c.b === "م") && c.m.includes(SHADDA)) { add(w, k, "ghunna"); continue; }
-        const tanween = has(c, TANWEEN);
+        if ((c.b === "ن" || c.b === "م") && c.m.includes(SHADDA)) { add(w, k, "ghunna"); if (!has(c, TANWEEN) && !has(c, IQLAB_MARK)) continue; }
+        // التنوين قبل الباء يُكتب حركة واحدة مع ميم صغيرة «ۢ/ۭ»
+        const tanween = has(c, TANWEEN) || (has(c, IQLAB_MARK) && c.b !== "ن");
         const noonSakin = c.b === "ن" && (has(c, SUKUN) || isBare(c)) && !(w === 0 && cl.length === 1);
         if (noonSakin || tanween) {
           if (has(c, IQLAB_MARK)) { const n = nextSpoken(W, w, k); add(w, k, "iqlab", n && n.w, n && n.k); }
@@ -81,21 +88,25 @@ const TJ = (() => {
           }
         }
         // القلقلة
-        if (QALQALA.includes(c.b) && has(c, SUKUN)) add(w, k, "qalqala");
-        else if (QALQALA.includes(c.b) && w === lastW && k === cl.length - 1) add(w, k, "qalqala_k");
+        const atEnd = w === lastW && k === cl.length - 1;
+        if (QALQALA.includes(c.b) && !c.m.includes(MADDAH) && atEnd) add(w, k, "qalqala_k");
+        else if (QALQALA.includes(c.b) && has(c, SUKUN)) add(w, k, "qalqala");
         // المدود بعلامة المد
         if (c.m.includes(MADDAH)) {
           let nx = null; for (let j = k + 1; j < cl.length; j++) { if (!silent(cl[j])) { nx = cl[j]; break; } }
+          const maddLetter = "اوىيۥۦ".includes(c.b) || c.m.includes(DAGGER);
           if (nx && (HAMZA.includes(nx.b))) add(w, k, "madd_muttasil");
           else if (nx && (has(nx, SHADDA) || has(nx, SUKUN))) add(w, k, "madd_lazim");
+          else if (HAMZA.includes(c.b) || c.b === "آ") { /* مد بدل «أٓ»: حركتان */ }
           else if (!nx) {
             const n2 = W[w + 1] && W[w + 1][0];
             if (n2 && HAMZA.includes(n2.b)) add(w, k, "madd_munfasil");
-            else add(w, k, "madd_lazim");
-          } else add(w, k, "madd_lazim");
+            else if (!maddLetter) add(w, k, c.b === "ع" ? "madd_ain" : "madd_lazim"); // حروف فواتح السور
+            // حرف مد في آخر الآية: مد طبيعي عند الوقف
+          } else if (!maddLetter) add(w, k, c.b === "ع" ? "madd_ain" : "madd_lazim");
         }
         // اللام الشمسية وإدغام اللام
-        if (c.b === "ل" && isBare(c) && !silent(c) && cl[k + 1] && cl[k + 1].m.includes(SHADDA)) add(w, k, k > 0 && cl[k - 1].b === "ٱ" ? "shamsiyya" : "idgham_l");
+        if (c.b === "ل" && isBare(c) && !silent(c) && cl[k + 1] && cl[k + 1].m.includes(SHADDA)) add(w, k, "shamsiyya"); // لام «ال» (مع حروف الجر أيضًا: للناس، وللرجال)
         if (silent(c)) add(w, k, "silent");
       }
     }
@@ -116,7 +127,7 @@ const TJ = (() => {
     // لام لفظ الجلالة
     for (let w = 0; w < W.length; w++) {
       const s = norm(words[w]);
-      const m = s.match(/^(و|ف|ب|ت|ل|ا|اف|افب)?(ا)?(لله|الله)(م)?$/);
+      const m = s.match(/^(و|ف|ب|ت|ل|ا|اف|افب|اب|ء|وت)?(ا)?(لله|الله)(م)?$/);
       if (!m) continue;
       const cl = W[w];
       const lk = cl.findIndex(c => c.b === "ل" && c.m.includes(SHADDA)); if (lk < 0) continue;
@@ -124,7 +135,7 @@ const TJ = (() => {
       for (let j = lk - 1; j >= 0; j--) { const v = vowelOf(cl[j]); if (v) { before = v; break; } }
       if (!before && cl[0].b === "ٱ") {
         if (w === 0) before = "َ";
-        else { const P = W[w - 1]; for (let j = P.length - 1; j >= 0; j--) { const v = vowelOf(P[j]); if (v) { before = v; break; } if (has(P[j], SUKUN)) { before = "ِ"; break; } } }
+        else { const P = W[w - 1]; for (let j = P.length - 1; j >= 0; j--) { if (has(P[j], TANWEEN)) { before = "ِ"; break; } const v = vowelOf(P[j]); if (v) { before = v; break; } if (has(P[j], SUKUN)) { before = "ِ"; break; } } }
       }
       add(w, lk, /[\u0650\u064D\u08F2\u0656]/.test(before) ? "tarqeeq_j" : "tafkheem_j");
     }
@@ -142,9 +153,10 @@ const TJ = (() => {
     izhar_sh: ["إظهار شفوي", "z", "تُظهر الميم بوضوح، خاصة قبل الواو والفاء."],
     qalqala: ["قلقلة صغرى", "q", "حرف قلقلة ساكن: يُنطق بنبرة واضحة دون حركة."],
     qalqala_k: ["قلقلة كبرى (عند الوقف)", "q", "عند الوقف على هذا الحرف تكون القلقلة أوضح."],
-    madd_muttasil: ["مد متصل", "m", "يُمد ٤ أو ٥ حركات."],
+    madd_muttasil: ["مد متصل", "m", "يُمد ٤ أو ٥ حركات، ويجوز ٦ عند الوقف إذا كانت الهمزة آخر الكلمة."],
     madd_munfasil: ["مد منفصل", "m", "يُمد ٤ أو ٥ حركات."],
     madd_lazim: ["مد لازم", "M", "يُمد ٦ حركات."],
+    madd_ain: ["مد لين لازم (العين)", "m", "العين في فاتحتي مريم والشورى: تُمد ٤ أو ٦ حركات."],
     madd_arid: ["مد عارض للسكون", "m", "عند الوقف: ٢ أو ٤ أو ٦ حركات."],
     madd_leen: ["مد لين", "m", "عند الوقف: ٢ أو ٤ أو ٦ حركات."],
     shamsiyya: ["لام شمسية", "s", "لا تُنطق اللام، ويُشدَّد الحرف الذي بعدها."],
