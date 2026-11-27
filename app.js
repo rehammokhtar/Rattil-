@@ -41,7 +41,7 @@
     { const pf = document.getElementById("p-from"); if (pf && +pf.dataset.s === s) pf.value = i + 1; }
     audio.src = ayahURL(s, i + 1);
     audio.playbackRate = +$("#p-rate").value;
-    audio.play().catch(() => stopAll("تعذّر تشغيل الصوت. يُرجى التحقق من الاتصال بالإنترنت."));
+    audio.play().catch(() => { const cb = P.onErr; stopAll("تعذّر تشغيل الصوت. يُرجى التحقق من الاتصال بالإنترنت."); if (cb) cb(); });
     highlight(s, i);
     setNow(`<b>${esc(Q[s - 1].ar)}</b> · الآية ${arNum(i + 1)}${P.reps > 1 ? ` · التكرار ${arNum(P.reps - P.repLeft + 1)} من ${arNum(P.reps)}` : ""}`);
     syncButtons();
@@ -62,16 +62,16 @@
       P.gapTimer = setTimeout(next, dur * 1000);
     } else next();
   }
-  function play(s, i, { continuous = false, reps, onEnd = null, until = 0, rec = null } = {}) {
+  function play(s, i, { continuous = false, reps, onEnd = null, until = 0, rec = null, onErr = null } = {}) {
     stopAll();
-    P.reps = reps || +$("#p-rep").value; P.repLeft = P.reps; P.continuous = continuous; P.onEnd = onEnd; P.until = until; P.rec = rec;
+    P.reps = reps || +$("#p-rep").value; P.repLeft = P.reps; P.continuous = continuous; P.onEnd = onEnd; P.until = until; P.rec = rec; P.onErr = onErr;
     $("#player").hidden = false;
     const rb = document.getElementById("m-resume"); if (rb) rb.hidden = true;
     playRange(s, i);
   }
   function stopAll(msg) {
     audio.pause(); clearTimeout(P.gapTimer);
-    P.mode = "idle"; P.onEnd = null;
+    P.mode = "idle"; P.onEnd = null; P.onErr = null;
     if (location.hash === "#mushaf" || !location.hash) setTimeout(() => { try { renderResume(); } catch {} }, 0);
     document.querySelectorAll(".ayah.playing").forEach(e => e.classList.remove("playing"));
     setNow(msg ? esc(msg) : ""); syncButtons();
@@ -1270,7 +1270,7 @@
   let arVoice = null;
   function findVoice() { try { const vs = speechSynthesis.getVoices(); arVoice = vs.find(v => /^ar/i.test(v.lang)) || null; } catch { arVoice = null; } return arVoice; }
   try { speechSynthesis.onvoiceschanged = () => { findVoice(); if (location.hash === "#kids" && kidView.tab === "letters") renderKids(); }; findVoice(); } catch {}
-  function say(t) { try { if (!arVoice && !findVoice()) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = arVoice; u.lang = arVoice.lang; u.rate = 0.8; speechSynthesis.speak(u); } catch {} }
+  function say(t) { try { if (!arVoice && !findVoice()) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); try { u.voice = arVoice; } catch {} u.lang = (arVoice && arVoice.lang) || "ar"; u.rate = 0.8; speechSynthesis.speak(u); } catch {} }
 
   const LETTERS = [["ا", "ألف"], ["ب", "باء"], ["ت", "تاء"], ["ث", "ثاء"], ["ج", "جيم"], ["ح", "حاء"], ["خ", "خاء"], ["د", "دال"], ["ذ", "ذال"], ["ر", "راء"], ["ز", "زاي"], ["س", "سين"], ["ش", "شين"], ["ص", "صاد"], ["ض", "ضاد"], ["ط", "طاء"], ["ظ", "ظاء"], ["ع", "عين"], ["غ", "غين"], ["ف", "فاء"], ["ق", "قاف"], ["ك", "كاف"], ["ل", "لام"], ["م", "ميم"], ["ن", "نون"], ["ه", "هاء"], ["و", "واو"], ["ي", "ياء"]];
   const NOJOIN = "اددذرزو";
@@ -1341,10 +1341,49 @@
       <div class="kjuz"><b>من جزء عمّ</b></div><div class="kmap stories">${group(30)}</div>
       <div class="kjuz"><b>من جزء تبارك</b></div><div class="kmap stories">${group(29)}</div>`;
   }
+  // سرد القصة: (تلاوة الآية) ثم قراءة معناها بصوت الجهاز، آية بعد آية
+  let NARR = null;
+  function speakChunks(text, done) {
+    const parts = text.replace(/\s+/g, " ").split(/(?<=[.،؛:!?؟])\s+/).reduce((acc, p) => { const last = acc[acc.length - 1]; if (last && (last + " " + p).length < 180) acc[acc.length - 1] = last + " " + p; else acc.push(p); return acc; }, []).filter(Boolean);
+    let i = 0; const my = NARR;
+    const next = () => {
+      if (NARR !== my) return;
+      if (i >= parts.length) { done(); return; }
+      const u = new SpeechSynthesisUtterance(parts[i++]); try { u.voice = arVoice; } catch {} u.lang = (arVoice && arVoice.lang) || "ar"; u.rate = 0.85;
+      u.onend = next; u.onerror = next; speechSynthesis.speak(u);
+    };
+    next();
+  }
+  function markNarr(a) { document.querySelectorAll(".kstory li").forEach(li => li.classList.toggle("narr", +li.dataset.sa === a)); const el = document.querySelector(`.kstory li[data-sa="${a}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  function stopNarration() { NARR = null; try { speechSynthesis.cancel(); } catch {} stopAll(); document.querySelectorAll(".kstory li.narr").forEach(li => li.classList.remove("narr")); }
+  function narrateStory(x, withAyat) {
+    stopNarration(); if (!arVoice && !findVoice()) return;
+    store.set("narrAyat", withAyat);
+    const my = NARR = { x }; let a = x.a;
+    const step = () => {
+      if (NARR !== my) return;
+      if (a > x.b) { NARR = null; markNarr(0); celebrate("انتهت القصة 🌟"); return; }
+      const cur = a++; markNarr(cur);
+      const meaning = () => speakChunks(KD.m[x.s][cur - 1], step);
+      if (withAyat) play(x.s, cur - 1, { reps: 1, rec: "Husary_64kbps", onEnd: () => { if (NARR === my) meaning(); }, onErr: () => { if (NARR === my) meaning(); } });
+      else meaning();
+    };
+    speakChunks(x.t + ". " + KD.intro[x.s].goals[0], step);
+  }
   function storyHTML(x) {
     const intro = KD.intro[x.s];
-    let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<li><div class="kayah sm">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></div><div class="kmean">${esc(KD.m[x.s][a - 1])}</div><button class="btn" data-kplay="${x.s}:${a}">🔊 استمع</button></li>`;
-    return `<div class="controls"><button class="btn" id="k-sback">→ كل القصص</button><button class="btn primary" data-kstoryplay="1">🎧 استمع للقصة كاملة</button></div>
+    let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<li data-sa="${a}"><div class="kayah sm">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></div><div class="kmean">${esc(KD.m[x.s][a - 1])}</div><button class="btn" data-kplay="${x.s}:${a}">🔊 استمع</button></li>`;
+    const hasVoice = !!(arVoice || findVoice());
+    return `<div class="controls"><button class="btn" id="k-sback">→ كل القصص</button></div>
+      <div class="card kcard">
+        <div class="kbtns">
+          ${hasVoice ? `<button class="kbtn big" id="k-narrate">🗣 استمع للقصة</button>` : ""}
+          <button class="kbtn" data-kstoryplay="1">🎧 تلاوة آيات القصة فقط</button>
+          <button class="kbtn" id="k-nstop">■ إيقاف</button>
+        </div>
+        ${hasVoice ? `<label class="kchk"><input type="checkbox" id="k-withayat"${store.get("narrAyat", true) ? " checked" : ""}> تلاوة الشيخ لكل آية قبل معناها</label>
+        <div class="small">تُقرأ معاني الآيات بصوت الجهاز (نطق آلي)، والمعنى من التفسير الميسر.</div>` : `<div class="small">لا يوجد صوت عربي في هذا الجهاز لقراءة القصة؛ يمكن قراءتها للطفل من النص بالأسفل، والاستماع لتلاوة الآيات.</div>`}
+      </div>
       <div class="card kcard"><div class="ktitle">${x.e} ${esc(x.t)}</div><div class="small">سورة ${esc(Q[x.s - 1].ar)} · الآيات ${arNum(x.a)}–${arNum(x.b)}</div><p>${esc(intro.goals[0])}</p></div>
       <ol class="kstory">${ay}</ol>
       ${x.sab.length ? `<details class="card"><summary><b>سبب النزول (للوالدين)</b></summary>${x.sab.map(o => `<p class="ksab">${fmt(o)}</p>`).join("")}<div class="small">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div></details>` : ""}
@@ -1394,9 +1433,11 @@
     if (t.id === "k-mem") { award(s, "m"); renderKids(); return; }
     if (t.id === "k-tasmee") { const n = Q[s - 1].v.length; kidsTasmee = true; startTasmeeRange(s, 1, Math.min(n, 20)); return; }
     if (t.dataset.kstory) { kidView.tab = "stories"; kidView.story = +t.dataset.kstory; renderKids(); window.scrollTo(0, 0); return; }
-    if (t.id === "k-sback") { stopAll(); kidView.story = -1; renderKids(); return; }
+    if (t.id === "k-sback") { stopNarration(); kidView.story = -1; renderKids(); return; }
     if (t.dataset.kplay) { const [ss, aa] = t.dataset.kplay.split(":").map(Number); play(ss, aa - 1, { reps: 1, rec: store.get("kidRec", KID_REC[0][0]) }); return; }
-    if (t.dataset.kstoryplay) { const x = KD.stories[kidView.story]; play(x.s, x.a - 1, { continuous: true, reps: 1, until: x.b, rec: "Husary_64kbps" }); return; }
+    if (t.id === "k-narrate") { narrateStory(KD.stories[kidView.story], $("#k-withayat") ? $("#k-withayat").checked : true); return; }
+    if (t.id === "k-nstop") { stopNarration(); return; }
+    if (t.dataset.kstoryplay) { stopNarration(); const x = KD.stories[kidView.story]; play(x.s, x.a - 1, { continuous: true, reps: 1, until: x.b, rec: "Husary_64kbps" }); return; }
     if (t.dataset.kl) { kidView.letter = +t.dataset.kl; const L = LETTERS[kidView.letter]; say(L[1]); renderKids(); return; }
     if (t.dataset.say) { say(t.dataset.say); return; }
     if (t.dataset.kq) {
@@ -1688,6 +1729,7 @@
     if (v === "progress") renderProgress();
     if (v === "study") renderStudy();
     if (v === "kids") { kidsTasmee = false; renderKids(); }
+    if (v !== "kids" && NARR) stopNarration();
     if (v === "mushaf") kidsTasmee = false;
     $("#t-kids").hidden = !(v === "tasmee" && kidsTasmee);
     if (v === "tajweed" && !lessonsDone) { lessonsDone = true; renderLessons(); }
