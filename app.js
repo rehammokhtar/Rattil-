@@ -1335,10 +1335,16 @@
         <div class="kbtns"><button class="kbtn big" id="ke-all">🎧 الاستماع للسيرة كاملة</button><button class="kbtn" id="ke-stop">■ إيقاف</button></div>${KE_SRC}</div>
       <ol class="kstory kseera">${KE.seera.map((x, i) => `<li data-ke="${i}"><div class="kq"><b>${esc(x.q)}</b></div><div class="kmean">${esc(x.a).replace(/\n/g, "<br>")}</div>${x.au ? `<button class="btn" data-keplay="${i}">🔊 استماع</button>` : ""}</li>`).join("")}</ol>`;
   }
-  const keTafBtn = s => KE && KE.tafsir[s] ? `<button class="kbtn" data-ketaf="${s}">🎧 التفسير للأطفال (صوت)</button>` : "";
+  const keTafBtn = s => (KE && KE.tafsir[s] ? `<button class="kbtn" data-ketaf="${s}">🎧 التفسير للأطفال (صوت)</button>` : "") + (KV && KV[s] ? `<button class="kbtn" data-kvid="${s}">🎬 تفسير بالفيديو</button>` : "");
+  // فيديوهات تفسير جزأي تبارك وعمّ للأطفال من قناة «أطفالنا» على يوتيوب (تُشغَّل من يوتيوب نفسه)
+  let KV = null; const kvP = () => KV ? Promise.resolve(KV) : fetch("data/kidsvid.json").then(r => r.json()).then(d => (KV = d)).catch(() => null);
+  function kidVideoHTML(s) {
+    return `<div class="card kcard kvid"><div class="kvwrap"><iframe src="https://www.youtube-nocookie.com/embed/${KV[s]}?rel=0&modestbranding=1" title="تفسير سورة ${esc(Q[s - 1].ar)} للأطفال" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+      <div class="small">من قناة «أطفالنا» على يوتيوب. مراجع السلسلة حسب القناة: تفسير ابن كثير، وابن عثيمين، والطبري، والقرطبي، والسعدي. يُستحسن أن يشاهده أحد الوالدين أولًا. يحتاج اتصالًا بالإنترنت.</div></div>`;
+  }
 
   async function renderKids() {
-    await kdP(); await keP();
+    await kdP(); await keP(); await kvP();
     const K = kidsGet(), d = kidData(K), stars = starCount(d), { L, next } = levelOf(stars);
     const kid = K.list.find(k => k.id === K.active) || K.list[0];
     $("#kids-top").innerHTML = `
@@ -1504,6 +1510,7 @@
     if (t.id === "ke-all") { playKe(KE.seera.map(x => x.au).filter(Boolean), k => { document.querySelectorAll(".kseera li").forEach(li => li.classList.toggle("narr", +li.dataset.ke === k)); const el = document.querySelector(`.kseera li[data-ke="${k}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }); return; }
     if (t.id === "ke-stop") { stopKe(); return; }
     if (t.dataset.keplay != null) { const i = +t.dataset.keplay; playKe([KE.seera[i].au], () => document.querySelectorAll(".kseera li").forEach(li => li.classList.toggle("narr", +li.dataset.ke === i))); return; }
+    if (t.dataset.kvid) { stopAll(); stopKe(); const host = t.closest(".kcard"); const old = document.querySelector(".kvid"); if (old) { old.remove(); if (old.dataset.s === t.dataset.kvid) return; } const div = document.createElement("div"); div.innerHTML = kidVideoHTML(+t.dataset.kvid); const el = div.firstElementChild; el.dataset.s = t.dataset.kvid; host.after(el); el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     if (t.dataset.ketaf) { playKe([KE.tafsir[t.dataset.ketaf].au]); toast("تفسير السورة للأطفال بالصوت من «ما لا يسع أطفال المسلمين جهله»."); return; }
     if (t.dataset.kt) { stopKe(); kidView.tab = t.dataset.kt; kidView.story = -1; renderKids(); return; }
     if (t.dataset.ks) { kidView.s = +t.dataset.ks; kidView.a = 1; kidView.showMeaning = false; renderKids(); window.scrollTo(0, 0); return; }
