@@ -1269,8 +1269,13 @@
   // نطق الحروف بصوت المتصفح إن توفر صوت عربي
   let arVoice = null;
   function findVoice() { try { const vs = speechSynthesis.getVoices(); arVoice = vs.find(v => /^ar/i.test(v.lang)) || null; } catch { arVoice = null; } return arVoice; }
-  try { speechSynthesis.onvoiceschanged = () => { findVoice(); if (location.hash === "#kids" && kidView.tab === "letters") renderKids(); }; findVoice(); } catch {}
-  function say(t) { try { if (!arVoice && !findVoice()) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); try { u.voice = arVoice; } catch {} u.lang = (arVoice && arVoice.lang) || "ar"; u.rate = 0.8; speechSynthesis.speak(u); } catch {} }
+  const HAS_TTS = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+  try { speechSynthesis.onvoiceschanged = () => { const had = !!arVoice; findVoice(); if (!had && arVoice && location.hash === "#kids" && !NARR) renderKids(); }; findVoice(); } catch {}
+  const VOICE_HELP = `<div class="note warn kvhelp"><b>لم يبدأ الصوت.</b> يبدو أن الجهاز ليس فيه صوت عربي لتحويل النص إلى كلام. لتفعيله:
+    <ul><li><b>أندرويد:</b> الإعدادات ← البحث عن «تحويل النص إلى كلام» (Text-to-speech) ← المحرك المفضّل: «خدمات Google للكلام» ← ⚙ ← «تثبيت بيانات الصوت» ← العربية ← تنزيل. ثم إغلاق التطبيق وفتحه من جديد. (قد يختلف المسار قليلًا حسب نوع الجوال.)</li>
+    <li><b>آيفون:</b> الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية ← تنزيل صوت.</li></ul>
+    وحتى يُفعَّل الصوت، يمكن قراءة القصة للطفل من النص، والاستماع لتلاوة الآيات.</div>`;
+  function say(t) { try { if (!HAS_TTS) return; findVoice(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); try { u.voice = arVoice; } catch {} u.lang = (arVoice && arVoice.lang) || "ar"; u.rate = 0.8; speechSynthesis.speak(u); } catch {} }
 
   const LETTERS = [["ا", "ألف"], ["ب", "باء"], ["ت", "تاء"], ["ث", "ثاء"], ["ج", "جيم"], ["ح", "حاء"], ["خ", "خاء"], ["د", "دال"], ["ذ", "ذال"], ["ر", "راء"], ["ز", "زاي"], ["س", "سين"], ["ش", "شين"], ["ص", "صاد"], ["ض", "ضاد"], ["ط", "طاء"], ["ظ", "ظاء"], ["ع", "عين"], ["غ", "غين"], ["ف", "فاء"], ["ق", "قاف"], ["ك", "كاف"], ["ل", "لام"], ["م", "ميم"], ["ن", "نون"], ["ه", "هاء"], ["و", "واو"], ["ي", "ياء"]];
   const NOJOIN = "اددذرزو";
@@ -1349,15 +1354,22 @@
     const next = () => {
       if (NARR !== my) return;
       if (i >= parts.length) { done(); return; }
-      const u = new SpeechSynthesisUtterance(parts[i++]); try { u.voice = arVoice; } catch {} u.lang = (arVoice && arVoice.lang) || "ar"; u.rate = 0.85;
-      u.onend = next; u.onerror = next; speechSynthesis.speak(u);
+      const u = new SpeechSynthesisUtterance(parts[i++]); if (arVoice) { try { u.voice = arVoice; } catch {} } u.lang = (arVoice && arVoice.lang) || "ar-SA"; u.rate = 0.85;
+      u.onstart = () => { if (my) my.started = true; };
+      u.onend = next; u.onerror = e => { if (my && !my.started && e && e.error && e.error !== "interrupted" && e.error !== "canceled") voiceFailed(); else next(); };
+      speechSynthesis.speak(u);
     };
     next();
   }
   function markNarr(a) { document.querySelectorAll(".kstory li").forEach(li => li.classList.toggle("narr", +li.dataset.sa === a)); const el = document.querySelector(`.kstory li[data-sa="${a}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
   function stopNarration() { NARR = null; try { speechSynthesis.cancel(); } catch {} stopAll(); document.querySelectorAll(".kstory li.narr").forEach(li => li.classList.remove("narr")); }
+  function voiceFailed() {
+    if (!NARR) return; stopNarration();
+    const box = document.getElementById("k-vhelp"); if (box) box.innerHTML = VOICE_HELP;
+  }
   function narrateStory(x, withAyat) {
-    stopNarration(); if (!arVoice && !findVoice()) return;
+    stopNarration(); if (!HAS_TTS) { voiceFailed(); return; } findVoice();
+    try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch {}
     store.set("narrAyat", withAyat);
     const my = NARR = { x }; let a = x.a;
     const step = () => {
@@ -1369,11 +1381,13 @@
       else meaning();
     };
     speakChunks(x.t + ". " + KD.intro[x.s].goals[0], step);
+    // لو لم يبدأ الصوت خلال ٤ ثوانٍ فالجهاز بلا صوت عربي
+    setTimeout(() => { if (NARR === my && !my.started) { NARR = my; const box = document.getElementById("k-vhelp"); stopNarration(); if (box) box.innerHTML = VOICE_HELP; } }, 4000);
   }
   function storyHTML(x) {
     const intro = KD.intro[x.s];
     let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<li data-sa="${a}"><div class="kayah sm">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></div><div class="kmean">${esc(KD.m[x.s][a - 1])}</div><button class="btn" data-kplay="${x.s}:${a}">🔊 استمع</button></li>`;
-    const hasVoice = !!(arVoice || findVoice());
+    const hasVoice = HAS_TTS; findVoice();
     return `<div class="controls"><button class="btn" id="k-sback">→ كل القصص</button></div>
       <div class="card kcard">
         <div class="kbtns">
@@ -1382,7 +1396,8 @@
           <button class="kbtn" id="k-nstop">■ إيقاف</button>
         </div>
         ${hasVoice ? `<label class="kchk"><input type="checkbox" id="k-withayat"${store.get("narrAyat", true) ? " checked" : ""}> تلاوة الشيخ لكل آية قبل معناها</label>
-        <div class="small">تُقرأ معاني الآيات بصوت الجهاز (نطق آلي)، والمعنى من التفسير الميسر.</div>` : `<div class="small">لا يوجد صوت عربي في هذا الجهاز لقراءة القصة؛ يمكن قراءتها للطفل من النص بالأسفل، والاستماع لتلاوة الآيات.</div>`}
+        <div class="small">تُقرأ معاني الآيات بصوت الجهاز (نطق آلي)، والمعنى من التفسير الميسر.</div>` : `<div class="small">هذا المتصفح لا يدعم القراءة الصوتية؛ يمكن قراءة القصة للطفل من النص بالأسفل، والاستماع لتلاوة الآيات.</div>`}
+        <div id="k-vhelp"></div>
       </div>
       <div class="card kcard"><div class="ktitle">${x.e} ${esc(x.t)}</div><div class="small">سورة ${esc(Q[x.s - 1].ar)} · الآيات ${arNum(x.a)}–${arNum(x.b)}</div><p>${esc(intro.goals[0])}</p></div>
       <ol class="kstory">${ay}</ol>
@@ -1391,7 +1406,7 @@
   }
   function lettersHTML(d) {
     if (!quiz) newQuiz();
-    const hasVoice = !!(arVoice || findVoice());
+    const hasVoice = HAS_TTS && !!(arVoice || findVoice());
     const sel = kidView.letter >= 0 ? LETTERS[kidView.letter] : null;
     const forms = l => { const j = !NOJOIN.includes(l); return [[l, "وحده"], [j ? l + "‍" : l, "أول الكلمة"], ["‍" + l + (j ? "‍" : ""), "وسط الكلمة"], ["‍" + l, "آخر الكلمة"]]; };
     return `${sel ? `<div class="card kcard">
