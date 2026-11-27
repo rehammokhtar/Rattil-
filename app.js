@@ -28,7 +28,13 @@
   const ayahURL = (s, a) => `https://everyayah.com/data/${P.rec || state.reciter || "Husary_64kbps"}/${pad3(s)}${pad3(a)}.mp3`;
 
   function highlight(s, i) {
-    document.querySelectorAll(".ayah.playing").forEach(e => e.classList.remove("playing"));
+    document.querySelectorAll(".ayah.playing, .wa.playing").forEach(e => e.classList.remove("playing"));
+    // صفحات ورد اليوم في «متابعتي»: تلوين الآية التي تُتلى الآن
+    if (location.hash === "#progress") {
+      const w = document.querySelector(`.wa[data-s="${s}"][data-a="${i + 1}"]`);
+      if (w) { w.classList.add("playing"); w.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+      return;
+    }
     if (s === state.surah && location.hash !== "#tasmee" && location.hash !== "#tajweed") {
       const el = document.getElementById("a-" + (i + 1));
       if (el) { el.classList.add("playing"); el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
@@ -1241,13 +1247,13 @@
       let txt = "";
       for (const [s1, a1, g] of pg.items) {
         if (a1 === 1) txt += `<div class="wsura">سورة ${esc(Q[s1 - 1].ar)}</div>${s1 !== 1 && s1 !== 9 ? `<div class="wbasm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>` : ""}`;
-        txt += `<span class="wa${g <= W.pos ? " read" : ""}">${Q[s1 - 1].v[a1 - 1]} <span class="num">${arNum(a1)}</span></span> `;
+        txt += `<span class="wa${g <= W.pos ? " read" : ""}" data-s="${s1}" data-a="${a1}">${Q[s1 - 1].v[a1 - 1]} <span class="num">${arNum(a1)}</span></span> `;
       }
       const [fs, fa] = fromG(pg.g0);
       return `<div class="wpage"><div class="wphead">صفحة ${arNum(pg.p)} · الجزء ${arNum(juzOf(fs, fa))}</div><div class="wptext">${txt}</div>
         <div class="tools"><button class="btn" data-wplay="${pg.g0}:${pg.g1}">▶ استماع الصفحة</button>${pg.g1 <= W.pos ? `<span class="pill done">✓ مقروءة</span>` : `<button class="btn" data-wdone="${pg.g1}">📍 وصلت لنهاية الصفحة</button>`}</div></div>`;
     }).join("");
-    return `<div class="wreader">${body}<div class="tools"><button class="btn primary" data-wdone="${plan.to}">✓ أنهيت ورد اليوم</button>${plan.p1 < 604 ? `<button class="btn" data-wmore="1">➕ صفحة إضافية</button>` : ""}<button class="btn ghost" id="pg-read-close">إغلاق</button></div></div>`;
+    return `<div class="wreader"><div class="tools"><button class="btn primary" data-wplay="${plan.from}:${plan.to}">▶ استماع ورد اليوم كاملًا</button></div>${body}<div class="tools"><button class="btn primary" data-wdone="${plan.to}">✓ أنهيت ورد اليوم</button>${plan.p1 < 604 ? `<button class="btn" data-wmore="1">➕ صفحة إضافية</button>` : ""}<button class="btn ghost" id="pg-read-close">إغلاق</button></div></div>`;
   }
   // تشغيل مدى من الآيات قد يعبر أكثر من سورة
   function playG(g0, g1) {
