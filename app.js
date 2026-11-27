@@ -88,7 +88,7 @@
     if (P.mode !== "idle") { stopAll(); return; }
     play(state.surah, Math.max(0, (+$("#p-from").value || 1) - 1), { continuous: true });
   });
-  $("#p-stop").addEventListener("click", () => stopAll());
+  $("#p-stop").addEventListener("click", () => { if (typeof stopNarration === "function" && NARR) { stopNarration(); try { markPod(0); } catch {} } else stopAll(); });
   $("#p-rate").addEventListener("change", e => { audio.playbackRate = +e.target.value; });
   $("#p-talqeen").addEventListener("click", e => { P.tqRestore = null; P.talqeen = !P.talqeen; e.currentTarget.setAttribute("aria-pressed", P.talqeen); });
 
@@ -1571,7 +1571,8 @@
     const S = studyGet(), su = Q[S.s - 1];
     const [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]);
     const L = tdProg().learned;
-    let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 بدء الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button></div>
+    let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 بدء الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button><button class="btn" id="st-pod">🎧 بودكاست المقطع</button></div>
+      <div id="st-podbox"></div>
       <div class="card"><b>سورة ${esc(su.ar)} · الآيات ${arNum(S.a)}–${arNum(S.b)}</b><div class="meter"><i style="width:${100 * countLearned(S) / (S.b - S.a + 1)}%"></i></div><div class="small">فهمت ${arNum(countLearned(S))} من ${arNum(S.b - S.a + 1)} آيات</div></div>`;
     for (let a = S.a; a <= S.b; a++) {
       const k = SV.tab[a] || "m", done = L[S.s + ":" + a];
@@ -1584,6 +1585,48 @@
       </div>`;
     }
     return html;
+  }
+  /* ===== بودكاست المقطع: تلاوة الشيخ لكل آية ثم قراءة شرحها بصوت الجهاز ===== */
+  const POD_PARTS = [["m", "المعنى"], ["g", "معاني الكلمات"], ["s", "التفسير (السعدي)"], ["a", "سبب النزول"], ["d", "تدبّر وعمل"]];
+  // لا يُقرأ نص القرآن بالصوت الآلي: تُحذف الاقتباسات القرآنية من النص المقروء (والآية نفسها بصوت الشيخ)
+  const podClean = t => String(t || "").replace(/﴿[^﴾]*﴾/g, " ").replace(/\{[^}]*\}/g, " ").replace(/<[^>]*>/g, " ").replace(/[«»"]/g, "").replace(/\(\s*\)/g, "").replace(/\s+/g, " ").replace(/^\s*[:،.]\s*/, "").trim();
+  function podTexts(S, T, TD, a, parts, said) {
+    const out = [], ay = Q[S.s - 1].v[a - 1];
+    if (parts.m && T && T.m[a - 1]) out.push("المعنى. " + podClean(T.m[a - 1]));
+    if (parts.g && T && T.g[a]) { const g = gharibPairs(T.g[a]).map(p => podClean(p[1])).filter(Boolean); if (g.length) out.push("معاني الكلمات. " + g.map(x => x.replace(/[.؟]+$/, "")).join(". ")); }
+    if (parts.s && T) { const r = saadiFor(T, a); if (r && !said.has(r.text)) { said.add(r.text); out.push("التفسير. " + podClean(r.text)); } }
+    if (parts.a && T) { const sb = asbabFor(T, a); if (sb.length) out.push("سبب النزول. " + sb.map(x => x.o.map(podClean).join(". ")).join(". ")); }
+    if (parts.d && TD) { const B = TD.b.find(b => b.ayat.includes(a)); if (B) { const W = B.w.filter(w => relevant(w.qt, ay)).map(w => podClean(w.b) + (w.q ? ". سؤال للتأمل: " + podClean(w.q) : "")), A2 = B.a.filter(x => x.qt && relevant(x.qt, ay)).map(x => podClean(x.t)); if (W.length || A2.length) out.push("تدبّر وعمل. " + W.concat(A2).join(". ")); } }
+    return out.filter(t => t.replace(/[^\u0621-\u064A]/g, "").length > 8);
+  }
+  function podBoxHTML() {
+    const on = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 });
+    return `<div class="card"><b>🎧 بودكاست المقطع</b>
+      <div class="small">لكل آية: تلاوة الشيخ، ثم يقرأ الجهاز ما يُختار هنا بصوته الآلي. الآيات والاقتباسات القرآنية لا تُقرأ بالصوت الآلي.</div>
+      <div class="podparts">${POD_PARTS.map(([k, l]) => `<label class="kchk"><input type="checkbox" data-podp="${k}"${on[k] ? " checked" : ""}> ${l}</label>`).join("")}</div>
+      <div class="tools"><button class="btn primary" id="pod-go">▶ تشغيل</button><button class="btn" id="pod-next">⏭ الآية التالية</button><button class="btn ghost" id="pod-stop">■ إيقاف</button></div>
+      <div class="small" id="pod-now"></div><div id="st-vhelp"></div></div>`;
+  }
+  function markPod(a) { document.querySelectorAll(".stcard").forEach(c => c.classList.toggle("narr", +c.dataset.sa === a)); const el = document.querySelector(`.stcard[data-sa="${a}"]`); if (el && a) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
+  async function startPodcast(from) {
+    stopNarration(); markPod(0);
+    if (!HAS_TTS) { const b = $("#st-vhelp"); if (b) b.innerHTML = VOICE_HELP; return; }
+    findVoice(); try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch {}
+    const S = studyGet(), [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]);
+    const parts = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 }), said = new Set();
+    const my = NARR = { pod: true }; let a = Math.max(S.a, from || S.a);
+    const now = t => { const el = $("#pod-now"); if (el) el.textContent = t; };
+    my.next = () => { if (NARR !== my) return; try { speechSynthesis.cancel(); } catch {} audio.pause(); clearTimeout(P.gapTimer); P.onEnd = null; P.onErr = null; P.mode = "idle"; step(); };
+    const step = () => {
+      if (NARR !== my) return;
+      if (a > S.b) { NARR = null; markPod(0); now("انتهى البودكاست ✓"); return; }
+      const cur = a++; markPod(cur); now(`الآية ${arNum(cur)} من ${arNum(S.b)}: تلاوة الشيخ…`);
+      const texts = podTexts(S, T, TD, cur, parts, said);
+      const speak = () => { if (NARR !== my) return; now(`الآية ${arNum(cur)}: الشرح…`); speakChunks(`الآية ${arNum(cur)}. ` + texts.map(t => /[.؟!]$/.test(t) ? t : t + ".").join(" ").replace(/\.{2,}/g, "."), () => setTimeout(step, 600)); };
+      play(S.s, cur - 1, { reps: 1, onEnd: () => { if (NARR === my) speak(); }, onErr: () => { if (NARR === my) speak(); } });
+    };
+    speakChunks(`سورة ${Q[S.s - 1].ar}، من الآية ${S.a} إلى الآية ${S.b}.`, step);
+    setTimeout(() => { if (NARR === my && !my.started) { stopNarration(); const b = $("#st-vhelp"); if (b) b.innerHTML = VOICE_HELP; } }, 4000);
   }
   function countLearned(S) { const L = tdProg().learned; let n = 0; for (let a = S.a; a <= S.b; a++) if (L[S.s + ":" + a]) n++; return n; }
   async function studyBody(s, a, k, T, TD) {
@@ -1728,14 +1771,19 @@
     const qs = await buildQuiz(S);
     SV.quiz = { id: "q" + Date.now().toString(36), S, qs, ans: [], rec: null, date: Date.now() }; SV.qi = 0; SV.phase = "quiz"; renderStudy(); window.scrollTo(0, 0);
   }
+  $("#st-body").addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.podp; if (!k) return; const on = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 }); on[k] = e.target.checked ? 1 : 0; store.set("podParts", on); });
   $("#st-body").addEventListener("click", async e => {
     const t = e.target.closest("button"); if (!t) return;
     const S = studyGet();
     if (t.id === "st-learn") { SV.phase = "learn"; renderStudy(); window.scrollTo(0, 0); return; }
     if (t.id === "st-quiz" || t.id === "st-again") { startQuiz(); return; }
-    if (t.id === "st-back") { stopAll(); SV.phase = "pick"; renderStudy(); return; }
-    if (t.id === "st-play") { play(S.s, S.a - 1, { continuous: true, reps: 1, until: S.b }); return; }
-    if (t.dataset.stplay) { play(S.s, +t.dataset.stplay - 1, { reps: 1 }); return; }
+    if (t.id === "st-back") { stopNarration(); SV.phase = "pick"; renderStudy(); return; }
+    if (t.id === "st-play") { stopNarration(); play(S.s, S.a - 1, { continuous: true, reps: 1, until: S.b }); return; }
+    if (t.id === "st-pod") { const b = $("#st-podbox"); b.innerHTML = b.innerHTML ? "" : podBoxHTML(); return; }
+    if (t.id === "pod-go") { startPodcast(); return; }
+    if (t.id === "pod-next") { if (NARR && NARR.pod) NARR.next(); return; }
+    if (t.id === "pod-stop") { stopNarration(); markPod(0); const el = $("#pod-now"); if (el) el.textContent = ""; return; }
+    if (t.dataset.stplay) { stopNarration(); play(S.s, +t.dataset.stplay - 1, { reps: 1 }); return; }
     if (t.dataset.stOpen) { const [s, a, b] = t.dataset.stOpen.split(":").map(Number); store.set("study", { s, a, b }); SV.phase = "learn"; renderStudy(); return; }
     if (t.dataset.stdone) { const P = tdProg(), k = S.s + ":" + t.dataset.stdone; if (P.learned[k]) delete P.learned[k]; else P.learned[k] = 1; store.set("td", P); SV.phase = "learn"; renderStudy(); return; }
     if (t.dataset.stab) { const card = t.closest("[data-sa]"), a = +card.dataset.sa; SV.tab[a] = t.dataset.stab; card.querySelectorAll("[data-stab]").forEach(b => b.setAttribute("aria-selected", b === t)); const [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]); card.querySelector(".stbody").innerHTML = await studyBody(S.s, a, t.dataset.stab, T, TD); return; }
