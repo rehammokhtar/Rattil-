@@ -39,7 +39,7 @@
     P.surah = s; P.idx = i; P.mode = "playing";
     audio.src = ayahURL(s, i + 1);
     audio.playbackRate = +$("#p-rate").value;
-    audio.play().catch(() => stopAll("تعذّر تشغيل الصوت. تحققي من الاتصال بالإنترنت."));
+    audio.play().catch(() => stopAll("تعذّر تشغيل الصوت. يُرجى التحقق من الاتصال بالإنترنت."));
     highlight(s, i);
     setNow(`<b>${esc(Q[s - 1].ar)}</b> · الآية ${arNum(i + 1)}${P.reps > 1 ? ` · التكرار ${arNum(P.reps - P.repLeft + 1)} من ${arNum(P.reps)}` : ""}`);
     syncButtons();
@@ -56,7 +56,7 @@
     if (P.talqeen) {
       P.mode = "gap";
       const dur = (audio.duration || 5) / (+$("#p-rate").value) * 1.15 + 0.8;
-      setNow(`<span class="turn">دورك الآن: ردّدي الآية ${arNum(P.idx + 1)} بصوتك…</span>`);
+      setNow(`<span class="turn">دور الترديد الآن: الآية ${arNum(P.idx + 1)} بصوتك…</span>`);
       P.gapTimer = setTimeout(next, dur * 1000);
     } else next();
   }
@@ -120,9 +120,9 @@
         <div class="tj-tip" hidden></div>
         ${state.meaning && T ? `<div class="pbody" style="padding:0;font-size:1.05rem">${esc(T.m[i] || "")}</div>` : ""}
         <div class="tools">
-          ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استمع</button>` : ""}
+          ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استماع</button>` : ""}
           <button class="btn" data-act="tafsir" aria-expanded="false">التفسير والمعاني</button>
-          <button class="btn" data-act="recite">🎙 سمّع الآية</button>
+          <button class="btn" data-act="recite">🎙 تسميع الآية</button>
           ${sb ? `<span class="badge">لها سبب نزول</span>` : ""}
         </div>
         <div class="panel-slot"></div>
@@ -141,7 +141,7 @@
   }
   function panelBody(T, n, k) {
     if (k === "m") return `${esc(T.m[n - 1] || "")}<span class="src">المصدر: المختصر في تفسير القرآن الكريم — مركز تفسير للدراسات القرآنية</span>`;
-    if (k === "g") return T.g[n] ? `${fmt(T.g[n])}<span class="src">المصدر: الميسر في غريب القرآن</span>` : `لا توجد كلمات غريبة في هذه الآية تحتاج إلى شرح؛ راجع تبويب «المعنى».`;
+    if (k === "g") return T.g[n] ? `${fmt(T.g[n])}<span class="src">المصدر: الميسر في غريب القرآن</span>` : `لا توجد كلمات غريبة في هذه الآية تحتاج إلى شرح؛ المعنى في تبويب «المعنى».`;
     if (k === "s") {
       const r = saadiFor(T, n);
       if (!r) return "لم يرد تفسير لهذه الآية في المصدر.";
@@ -171,7 +171,7 @@
       const slot = ay.querySelector(".panel-slot");
       if (slot.innerHTML) { slot.innerHTML = ""; b.setAttribute("aria-expanded", "false"); return; }
       const T = await getTafsir(state.surah);
-      if (!T) { slot.innerHTML = `<div class="note warn">تعذّر تحميل التفسير. تحقق من الاتصال وحاول مرة أخرى.</div>`; return; }
+      if (!T) { slot.innerHTML = `<div class="note warn">تعذّر تحميل التفسير. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.</div>`; return; }
       slot.innerHTML = panelHTML(T, n); b.setAttribute("aria-expanded", "true");
       slot.querySelector(".pbody").innerHTML = panelBody(T, n, "m");
     }
@@ -254,14 +254,14 @@
     const fixes = marks.map((m, i) => ({ m, w: words[i] })).filter(x => x.m.t !== "ok");
     const r = $("#t-result"); r.hidden = false;
     const verdict = pct === 100 && !extra ? "ما شاء الله! تلاوة صحيحة لكلمات الآية كلها." :
-      pct >= 80 ? "قريبة جدًا. راجع الكلمات الملوّنة ثم أعد المحاولة." : "تحتاج إلى مراجعة. استمع للشيخ أولًا ثم أعد التلاوة.";
+      pct >= 80 ? "قريبة جدًا. تُراجع الكلمات الملوّنة ثم تُعاد المحاولة." : "تحتاج إلى مراجعة. يُستحسن الاستماع للشيخ أولًا ثم إعادة التلاوة.";
     r.innerHTML = `<div class="result-score">${arNum(ok)} من ${arNum(exp.length)} كلمة صحيحة (${arNum(pct)}٪)</div>
       <div>${verdict}${extra ? ` <span class="small">سُمعت ${arNum(extra)} كلمة زائدة ليست في الآية.</span>` : ""}</div>
       <div class="legend"><span class="l1">صحيحة</span><span class="l2">نُطقت بشكل مختلف</span><span class="l3">لم تُقرأ</span></div>
       ${fixes.length ? `<ul class="fixlist">${fixes.map(x => `<li><span class="qq">${x.w}</span> — ${x.m.t === "miss" ? "لم تُسمع هذه الكلمة" : `سُمعت: «${esc(x.m.heard)}»`}</li>`).join("")}</ul>` : ""}
       <div class="tools">
-        ${hasAudio(state.tSurah) ? `<button class="btn primary" id="t-hear-fix">▶ استمع للتلاوة الصحيحة</button>` : `<a href="https://quran.com/${state.tSurah}/${state.tAyah}" target="_blank" rel="noopener">استمع للآية على quran.com ↗</a>`}
-        <button class="btn" id="t-again">أعد المحاولة</button>
+        ${hasAudio(state.tSurah) ? `<button class="btn primary" id="t-hear-fix">▶ الاستماع للتلاوة الصحيحة</button>` : `<a href="https://quran.com/${state.tSurah}/${state.tAyah}" target="_blank" rel="noopener">الاستماع للآية على quran.com ↗</a>`}
+        <button class="btn" id="t-again">إعادة المحاولة</button>
       </div>`;
     const hf = $("#t-hear-fix"); if (hf) hf.onclick = () => play(state.tSurah, state.tAyah - 1, { reps: 1 });
     $("#t-again").onclick = () => renderTasmee();
@@ -270,22 +270,22 @@
   let dict = null, finalText = "", partialText = "", listening = false;
   function setMic(on) {
     listening = on; $("#t-mic").classList.toggle("on", on);
-    $("#t-mic").setAttribute("aria-label", on ? "إنهاء التلاوة" : "ابدأ التلاوة");
-    $("#t-state").textContent = on ? "أستمع إليك… اضغط مرة أخرى عند انتهاء الآية." : "اضغط على الميكروفون وابدأ التلاوة، ثم اضغط مرة أخرى عند الانتهاء.";
+    $("#t-mic").setAttribute("aria-label", on ? "إنهاء التلاوة" : "بدء التلاوة");
+    $("#t-state").textContent = on ? "جارٍ الاستماع… والضغط مرة أخرى عند انتهاء الآية." : "الضغط على الميكروفون يبدأ التلاوة، والضغط مرة أخرى ينهيها.";
   }
   const ERR = {
     not_granted: "لم يُسمح باستخدام الميكروفون. يمكنك تفعيله من قائمة الأذونات في هذه الصفحة.",
-    dismissed: "أُغلقت نافذة الإذن. اضغط على الميكروفون مرة أخرى للسماح.",
+    dismissed: "أُغلقت نافذة الإذن. الضغط على الميكروفون مرة أخرى يعيد طلب الإذن.",
     unavailable: "خدمة التعرّف على الصوت باللغة العربية غير متاحة في هذا المتصفح أو الحساب.",
-    rate_limited: "الخدمة مشغولة الآن. حاول بعد لحظات.",
-    upstream_error: "تعذّر الوصول إلى الميكروفون أو خدمة الصوت. حاول مرة أخرى.",
-    no_gesture: "اضغط على زر الميكروفون مباشرة لبدء التلاوة."
+    rate_limited: "الخدمة مشغولة الآن. يُرجى المحاولة بعد لحظات.",
+    upstream_error: "تعذّر الوصول إلى الميكروفون أو خدمة الصوت. يُرجى المحاولة مرة أخرى.",
+    no_gesture: "يبدأ التسميع بالضغط على زر الميكروفون مباشرة."
   };
   $("#t-mic").addEventListener("click", () => {
     if (!dict) { $("#t-state").textContent = "التسميع بالصوت يعمل في متصفح كروم أو إيدج على الكمبيوتر، أو في تطبيق Claude لسطح المكتب. لا يعمل في سفاري أو تطبيق الجوال."; return; }
     if (listening) {
       $("#t-state").textContent = "جارٍ التحليل…";
-      dict.stop().then(() => { setMic(false); const txt = (finalText + " " + partialText).trim(); if (txt) grade(txt); else $("#t-state").textContent = "لم أسمع شيئًا. تأكد من الميكروفون وحاول مرة أخرى."; });
+      dict.stop().then(() => { setMic(false); const txt = (finalText + " " + partialText).trim(); if (txt) grade(txt); else $("#t-state").textContent = "لم يُسمع شيء. يُرجى التأكد من الميكروفون والمحاولة مرة أخرى."; });
       return;
     }
     stopAll();
@@ -295,7 +295,7 @@
   function wireDictation(d) {
     dict = d;
     $("#t-mic-card").hidden = false;
-    $("#t-kb-title").textContent = "أو سمّعي بميكروفون لوحة المفاتيح (مناسب للجوال)";
+    $("#t-kb-title").textContent = "أو التسميع بميكروفون لوحة المفاتيح (مناسب للجوال)";
     d.onPartial(({ text }) => { partialText = text; $("#t-heard").textContent = (finalText + " " + text).trim(); });
     d.onFinal(({ text }) => { finalText = (finalText + " " + text).trim(); partialText = ""; $("#t-heard").textContent = finalText; });
     d.onState(({ state: st, reason }) => {
@@ -381,9 +381,9 @@
           <div>${r.x}</div>
           <div class="ex"><span class="qq">${shown} <span class="num">${arNum(a)}</span></span>
             <span class="small">${esc(Q[s - 1].ar)} : ${arNum(a)}</span>
-            <button class="btn" data-s="${s}" data-a="${a}" data-act="hear">▶ استمع</button>
-            <button class="btn" data-s="${s}" data-a="${a}" data-act="talqeen">ردّد بعد الشيخ ×٣</button>
-            <button class="btn ghost" data-s="${s}" data-a="${a}" data-act="recite">🎙 سمّع</button>
+            <button class="btn" data-s="${s}" data-a="${a}" data-act="hear">▶ استماع</button>
+            <button class="btn" data-s="${s}" data-a="${a}" data-act="talqeen">ترديد بعد الشيخ ×٣</button>
+            <button class="btn ghost" data-s="${s}" data-a="${a}" data-act="recite">🎙 تسميع</button>
           </div></div>`;
       }).join("")}</div></details>`).join("");
   }
@@ -410,7 +410,7 @@
   function showTip(box, rule, s, a) {
     const I = TJ.INFO[rule]; if (!box || !I) return;
     box.hidden = false;
-    box.innerHTML = `<b>${I[0]}:</b>${esc(I[2])} ${hasAudio(s) ? `<button class="btn" style="margin-right:6px">▶ اسمعي الشيخ</button>` : ""}`;
+    box.innerHTML = `<b>${I[0]}:</b>${esc(I[2])} ${hasAudio(s) ? `<button class="btn" style="margin-right:6px">▶ الاستماع للشيخ</button>` : ""}`;
     const b = box.querySelector("button"); if (b) b.onclick = () => play(s, a - 1, { reps: 1 });
   }
 
@@ -499,11 +499,11 @@
   function setLiveBtn(on) {
     const b = $("#live-btn");
     b.classList.toggle("on", on);
-    b.innerHTML = on ? "■ إنهاء التلاوة" : "🎙 ابدئي التلاوة";
+    b.innerHTML = on ? "■ إنهاء التلاوة" : "🎙 بدء التلاوة";
     $("#t-target").classList.toggle("listening", on);
   }
   const MIC_ERR = {
-    denied: "لم يُسمح باستخدام الميكروفون. اسمحي للموقع بالميكروفون من إعدادات المتصفح ثم أعيدي المحاولة.",
+    denied: "لم يُسمح باستخدام الميكروفون. يمكن السماح للموقع بالميكروفون من إعدادات المتصفح ثم إعادة المحاولة.",
     unavailable: "لم أجد ميكروفونًا يعمل في هذا الجهاز.",
     "insecure-context": "الميكروفون يحتاج فتح الموقع عبر https."
   };
@@ -538,11 +538,11 @@
       session.subscribe(e => { if (LIVE && LIVE.session === session) { LIVE.events.push(e); onLiveEvent(e, s, a); } });
       session.onAudio(pcm => { if (LIVE && LIVE.session === session) LIVE.pcm.push(new Float32Array(pcm)); });
       LIVE.mic = await tilawa.listen(session, { prepared });
-      setRec("أستمع إليكِ… اقرئي الآية ثم اضغطي «إنهاء التلاوة».");
+      setRec("جارٍ الاستماع… وعند الانتهاء من الآية: «إنهاء التلاوة».");
     } catch (e) {
       try { prepared && prepared.release(); } catch {}
       LIVE = null; setLiveBtn(false);
-      setRec(MIC_ERR[e && e.reason] || ERRS[e && e.code] || "تعذّر تشغيل الميكروفون أو محرّك التصحيح. أعيدي تحميل الصفحة وحاولي مرة أخرى.", true);
+      setRec(MIC_ERR[e && e.reason] || ERRS[e && e.code] || "تعذّر تشغيل الميكروفون أو محرّك التصحيح. يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.", true);
       if (!(e && (e.reason || e.code))) console.error(e);
     }
   }
@@ -551,7 +551,7 @@
     busy = true; setRec("أحلّل تلاوتك…");
     let auto = null;
     try { await L.mic.stop(); auto = finishSession(L.session, L.events, L.s, L.a); setRec(""); }
-    catch (e) { console.error(e); setRec("تعذّر تحليل التلاوة. حاولي مرة أخرى.", true); }
+    catch (e) { console.error(e); setRec("تعذّر تحليل التلاوة. يُرجى المحاولة مرة أخرى.", true); }
     busy = false;
     if (!L.pcm.length) return;
     const wav = pcmToWav(L.pcm, 16000);
@@ -589,9 +589,9 @@
     if (!exp && !obs) return { lines: [], tips: [] };
     const lines = [], tips = new Set();
     for (const op of diffOps(exp, obs).slice(0, 5)) {
-      if (op.t === "sub") { lines.push(`نطقتِ ${phName(op.o)} بدل ${phName(op.e)}`); const t = makhTip(op.e, op.o); if (t) tips.add(t); }
-      else if (op.t === "del") lines.push(op.prev === op.e || op.next === op.e ? `قصّرتِ في ${phName(op.e)}` : `أسقطتِ ${phName(op.e)}`);
-      else lines.push(op.prev === op.o || op.next === op.o ? `زدتِ في ${phName(op.o)}` : `زدتِ ${phName(op.o)}`);
+      if (op.t === "sub") { lines.push(`نُطق ${phName(op.o)} بدل ${phName(op.e)}`); const t = makhTip(op.e, op.o); if (t) tips.add(t); }
+      else if (op.t === "del") lines.push(op.prev === op.e || op.next === op.e ? `قِصَر في ${phName(op.e)}` : `سقط ${phName(op.e)}`);
+      else lines.push(op.prev === op.o || op.next === op.o ? `زيادة في ${phName(op.o)}` : `زيادة ${phName(op.o)}`);
     }
     return { lines: [...new Set(lines)], tips: [...tips] };
   }
@@ -647,8 +647,8 @@
     const prevCons = i0 => { for (let k = i0 - 1; k >= 0; k--) if (tokCls(E[k]) === "c") return E[k]; return ""; };
     const issues = [];
     const add = (i0, kind, msg, tip) => { const w = wordOf[i0] + 1; if (skipWords.has(w)) return;
-      if (i0 < 3 && (/^(سكّنتِ|أسقطتِ)/.test(msg) || kind === "مخرج")) return;
-      if (ends.has(i0) && i0 < m - 1 && (/^(سكّنتِ|أسقطتِ)/.test(msg) || (kind === "مخرج" && msg.includes("«\u0621»")))) return; issues.push({ w, kind, msg, tip: tip || "", t: timeOf(i0) }); };
+      if (i0 < 3 && (/^(سُكّن|سقط)/.test(msg) || kind === "مخرج")) return;
+      if (ends.has(i0) && i0 < m - 1 && (/^(سُكّن|سقط)/.test(msg) || (kind === "مخرج" && msg.includes("«\u0621»")))) return; issues.push({ w, kind, msg, tip: tip || "", t: timeOf(i0) }); };
     // على مستوى المقاطع المكررة: المد والغنة والشدة
     for (let s0 = 0; s0 < m;) {
       let e0 = s0; while (e0 + 1 < m && E[e0 + 1] === E[s0]) e0++;
@@ -659,36 +659,36 @@
       const nearOk = (al[s0 - 1] >= 0 ? conf(al[s0 - 1]) : 0.6) >= 0.5 && (al[e0 + 1] >= 0 ? conf(al[e0 + 1]) : 0.6) >= 0.5;
       const C = prevCons(s0);
       if (cl === "m" && cnt >= 2 && nearOk) {
-        if (cnt >= 4 && got <= cnt - 2) add(s0, "مد", `قصّرتِ ${MNAME[ch]}${C ? ` بعد «${C}»` : ""}: حوالي ${arNum(Math.max(got, 1))} بدل ${arNum(cnt)} حركات`, "المد المتصل والمنفصل ٤ أو ٥ حركات، واللازم ٦ حركات.");
-        else if (cnt === 2 && got === 0) add(s0, "مد", `لم تمدّي ${MNAME[ch]}${C ? ` بعد «${C}»` : ""}`, "المد الطبيعي حركتان.");
-        else if (cnt === 2 && got >= 4) add(s0, "مد", `زدتِ في المد الطبيعي${C ? ` بعد «${C}»` : ""}`, "المد الطبيعي حركتان فقط.");
+        if (cnt >= 4 && got <= cnt - 2) add(s0, "مد", `${MNAME[ch]}${C ? ` بعد «${C}»` : ""} أقصر من المطلوب: حوالي ${arNum(Math.max(got, 1))} بدل ${arNum(cnt)} حركات`, "المد المتصل والمنفصل ٤ أو ٥ حركات، واللازم ٦ حركات.");
+        else if (cnt === 2 && got === 0) add(s0, "مد", `لم يُمدّ ${MNAME[ch]}${C ? ` بعد «${C}»` : ""}`, "المد الطبيعي حركتان.");
+        else if (cnt === 2 && got >= 4) add(s0, "مد", `زيادة في المد الطبيعي${C ? ` بعد «${C}»` : ""}`, "المد الطبيعي حركتان فقط.");
       } else if (cl === "g" && nearOk) {
         if (got === 0) {
           const cand = []; for (let k = s0; k <= e0; k++) { if (al[k] >= 0) cand.push(al[k]); for (const jj of insAt[k] || []) cand.push(jj); } for (const jj of insAt[e0 + 1] || []) cand.push(jj);
           const j0 = cand.find(k => (O[k] === "\u0646" || O[k] === "\u0645") && conf(k) >= 0.55);
-          if (j0 !== undefined) add(s0, "إخفاء", `أظهرتِ ${O[j0] === "\u0646" ? "النون" : "الميم"} والصواب إخفاؤها مع الغنة`, "الإخفاء: صوت بين الإظهار والإدغام مع غنة بمقدار حركتين.");
-          else add(s0, "غنة", "لم تظهر غنة الإخفاء بوضوح", "أطيلي الغنة حركتين من الخيشوم.");
+          if (j0 !== undefined) add(s0, "إخفاء", `أُظهرت ${O[j0] === "\u0646" ? "النون" : "الميم"} والصواب إخفاؤها مع الغنة`, "الإخفاء: صوت بين الإظهار والإدغام مع غنة بمقدار حركتين.");
+          else add(s0, "غنة", "لم تظهر غنة الإخفاء بوضوح", "تُطال الغنة حركتين من الخيشوم.");
         }
       } else if (cl === "c" && cnt >= 3 && (ch === "ن" || ch === "م") && nearOk) {
-        if (got <= cnt - 2) add(s0, "غنة", `قصّرتِ غنة ${ch === "ن" ? "النون" : "الميم"}`, "الغنة في النون والميم المشددتين وفي الإدغام بغنة: حركتان.");
+        if (got <= cnt - 2) add(s0, "غنة", `غنة ${ch === "ن" ? "النون" : "الميم"} أقصر من المطلوب`, "الغنة في النون والميم المشددتين وفي الإدغام بغنة: حركتان.");
       } else if (cl === "c" && cnt === 2 && nearOk && seen >= 1) {
-        if (got <= 1) add(s0, "شدة", `لم تشدّدي «${ch}»`, "الحرف المشدد حرفان: الأول ساكن والثاني متحرك.");
+        if (got <= 1) add(s0, "شدة", `لم يُشدَّد «${ch}»`, "الحرف المشدد حرفان: الأول ساكن والثاني متحرك.");
       } else if (cl === "q" && nearOk) {
-        if (got === 0) add(s0, "قلقلة", `لم تُقلقلي «${C}»`, "حروف القلقلة (قطب جد) إذا سكنت تُنطق بنبرة واضحة.");
+        if (got === 0) add(s0, "قلقلة", `لم تظهر قلقلة «${C}»`, "حروف القلقلة (قطب جد) إذا سكنت تُنطق بنبرة واضحة.");
       }
       // على مستوى الحرف الواحد
       if (cnt === 1) {
         const j0 = al[s0];
         if (cl === "v") {
           const ctxOk = k => k >= 0 && k < m && al[k] >= 0 && O[al[k]] === E[k] && conf(al[k]) >= 0.7;
-          if (j0 >= 0 && tokCls(O[j0]) === "v" && O[j0] !== ch && conf(j0) >= 0.8 && ctxOk(s0 - 1) && (s0 + 1 >= m || tokCls(E[s0 + 1]) !== "c" || ctxOk(s0 + 1))) add(s0, "حركة", `نطقتِ ${VNAME[O[j0]]} بدل ${VNAME[ch]} على «${C}»`, "");
-          else if (j0 < 0 && ctxOk(s0 - 1) && ctxOk(s0 + 1) && !(insAt[s0 + 1] || []).some(k => tokCls(O[k]) === "v")) add(s0, "حركة", `سكّنتِ «${C}» والصواب ${VNAME[ch]}`, "");
+          if (j0 >= 0 && tokCls(O[j0]) === "v" && O[j0] !== ch && conf(j0) >= 0.8 && ctxOk(s0 - 1) && (s0 + 1 >= m || tokCls(E[s0 + 1]) !== "c" || ctxOk(s0 + 1))) add(s0, "حركة", `نُطقت ${VNAME[O[j0]]} بدل ${VNAME[ch]} على «${C}»`, "");
+          else if (j0 < 0 && ctxOk(s0 - 1) && ctxOk(s0 + 1) && !(insAt[s0 + 1] || []).some(k => tokCls(O[k]) === "v")) add(s0, "حركة", `سُكّن «${C}» والصواب ${VNAME[ch]}`, "");
         } else if (cl === "c") {
-          if (j0 >= 0 && tokCls(O[j0]) === "c" && O[j0] !== ch && conf(j0) >= 0.6) add(s0, "مخرج", `نطقتِ «${O[j0]}» بدل «${ch}»`, makhTip(ch, O[j0]));
-          else if (j0 < 0 && nearOk) add(s0, "حرف", `أسقطتِ حرف «${ch}»`, "");
+          if (j0 >= 0 && tokCls(O[j0]) === "c" && O[j0] !== ch && conf(j0) >= 0.6) add(s0, "مخرج", `نُطق «${O[j0]}» بدل «${ch}»`, makhTip(ch, O[j0]));
+          else if (j0 < 0 && nearOk) add(s0, "حرف", `سقط حرف «${ch}»`, "");
           // حركة زائدة على حرف ساكن
           const nx = E[s0 + 1];
-          if (nx && tokCls(nx) === "c" && (insAt[s0 + 1] || []).some(k => tokCls(O[k]) === "v" && conf(k) >= 0.6)) add(s0, "حركة", `حرّكتِ «${ch}» والصواب أنه ساكن`, "");
+          if (nx && tokCls(nx) === "c" && (insAt[s0 + 1] || []).some(k => tokCls(O[k]) === "v" && conf(k) >= 0.6)) add(s0, "حركة", `حُرّك «${ch}» والصواب أنه ساكن`, "");
         }
       }
       s0 = e0 + 1;
@@ -724,9 +724,9 @@
     return id;
   }
   const ERRS = {
-    lib: "لم يُحمَّل محرّك التصحيح. أعيدي تحميل الصفحة، ويفضّل متصفح كروم.",
-    download: "تعذّر تحميل محرّك التصحيح. تحققي من الاتصال ثم أعيدي المحاولة.",
-    too_long: "التسجيل أطول من ٥ دقائق. سجّلي آية واحدة في كل مرة.",
+    lib: "لم يُحمَّل محرّك التصحيح. يُرجى إعادة تحميل الصفحة، ويُفضَّل متصفح كروم.",
+    download: "تعذّر تحميل محرّك التصحيح. يُرجى التحقق من الاتصال ثم إعادة المحاولة.",
+    too_long: "التسجيل أطول من ٥ دقائق. الأفضل تسجيل آية واحدة في كل مرة.",
     bad_format: "لم أستطع قراءة صيغة هذا الملف."
   };
   let busy = false;
@@ -763,7 +763,7 @@
     const L = $("#rv-list");
     if (!RV.ready) { L.innerHTML = `<div class="small">جارٍ تحميل السجل…</div>`; return; }
     if (RV.err) { L.innerHTML = `<div class="small">${esc(RV.err)}</div>`; return; }
-    if (!RV.subs.length) { L.innerHTML = `<div class="small">لا توجد تلاوات محفوظة بعد. سجّلي أول آية من الأعلى.</div>`; return; }
+    if (!RV.subs.length) { L.innerHTML = `<div class="small">لا توجد تلاوات محفوظة بعد. يبدأ التسجيل من زر «بدء التلاوة» بالأعلى.</div>`; return; }
     L.innerHTML = RV.subs.map(x => {
       const su = Q[x.surah - 1]; if (!su) return "";
       const rv = RV.reviews[x.id], n = rv && rv.marks ? rv.marks.length : 0;
@@ -773,7 +773,7 @@
   }
   $("#rv-list").addEventListener("click", async e => {
     if (e.target.closest("#rv-clear")) {
-      $("#rv-clear-row").innerHTML = `<span class="err-msg">مسح كل التلاوات (${arNum(RV.subs.length)}) نهائيًا من هذا الجهاز؟</span> <button class="btn" id="rv-clear-yes">نعم، امسحي الكل</button> <button class="btn" id="rv-clear-no">إلغاء</button>`;
+      $("#rv-clear-row").innerHTML = `<span class="err-msg">مسح كل التلاوات (${arNum(RV.subs.length)}) نهائيًا من هذا الجهاز؟</span> <button class="btn" id="rv-clear-yes">نعم، مسح الكل</button> <button class="btn" id="rv-clear-no">إلغاء</button>`;
       return;
     }
     if (e.target.closest("#rv-clear-no")) { renderReviews(); return; }
@@ -789,7 +789,7 @@
     const A = x.auto, su = Q[x.surah - 1];
     if (!A) return `<div class="card"><b>التصحيح الآلي</b><div class="small">لم يتم التصحيح الآلي لهذه التلاوة.</div></div>`;
     const total = su.v[x.ayah - 1].split(" ").filter(Boolean).length;
-    if (!A.locked) return `<div class="card"><b>التصحيح الآلي</b><div class="err-msg">لم أتعرّف على تلاوة سورة ${esc(su.ar)} الآية ${arNum(x.ayah)} في هذا التسجيل.</div><div class="small">تأكدي أنكِ اخترتِ الآية الصحيحة، وأن الصوت واضح والمكان هادئ، وابدئي بالآية مباشرة دون الاستعاذة أو البسملة.</div></div>`;
+    if (!A.locked) return `<div class="card"><b>التصحيح الآلي</b><div class="err-msg">لم أتعرّف على تلاوة سورة ${esc(su.ar)} الآية ${arNum(x.ayah)} في هذا التسجيل.</div><div class="small">يُرجى التأكد من اختيار الآية الصحيحة، ومن وضوح الصوت وهدوء المكان، والبدء بالآية مباشرة دون الاستعاذة أو البسملة.</div></div>`;
     const wrongIdx = new Set(A.mistakes.filter(m => m.cls !== "added_word").map(m => m.w));
     const ok = Math.max(0, total - wrongIdx.size);
     const NAMES = { wrong_word: "نطق مختلف", omitted_word: "كلمة لم تُقرأ", added_word: "زيادة", skipped_passage: "تخطّي جزء من الآية" };
@@ -806,9 +806,9 @@
     return `<div class="card">
       <b>التصحيح الآلي</b>
       <div class="result-score">الكلمات: ${arNum(ok)} من ${arNum(total)} صحيحة</div>
-      ${A.mistakes.length ? `<ul class="marks auto">${items}</ul>` : `<div class="good-msg">قرأتِ كلمات الآية كلها صحيحة${A.fine && A.fine.issues && A.fine.issues.length ? "؛ وانظري ملاحظات التشكيل والتجويد بالأسفل." : "."}</div>`}
+      ${A.mistakes.length ? `<ul class="marks auto">${items}</ul>` : `<div class="good-msg">كلمات الآية كلها صحيحة${A.fine && A.fine.issues && A.fine.issues.length ? "؛ وملاحظات التشكيل والتجويد بالأسفل." : "."}</div>`}
       ${fineHTML(x)}
-      <div class="small">الكلمات يفحصها المحرّك مباشرة. أما ملاحظات التشكيل والتجويد فهي تقديرية: أستخرجها بمقارنة الأصوات التي سمعها المحرّك بالقراءة الصحيحة، وقد تخطئ أحيانًا، خصوصًا مع الضوضاء. استمعي للشيخ عند كل ملاحظة قبل أن تعتمديها.</div>
+      <div class="small">الكلمات يفحصها المحرّك مباشرة. أما ملاحظات التشكيل والتجويد فهي تقديرية: أستخرجها بمقارنة الأصوات التي سمعها المحرّك بالقراءة الصحيحة، وقد تخطئ أحيانًا، خصوصًا مع الضوضاء. يُستحسن الاستماع للشيخ عند كل ملاحظة قبل اعتمادها.</div>
     </div>`;
   }
 
@@ -816,7 +816,7 @@
     const F = x.auto && x.auto.fine;
     if (!F) return `<div class="small">فحص التشكيل والتجويد غير متاح لهذا التسجيل.</div>`;
     const dbg = F.heard ? `<details class="small dbg"><summary>تفاصيل ما سمعه المحرّك</summary><div>الصحيح: <span class="ph">${esc(pretty(F.ref || ""))}</span></div><div>سمعتُ: <span class="ph">${esc(pretty(F.heard))}</span></div></details>` : "";
-    if (F.unclear) return dbg + `<div class="note warn">الصوت غير واضح بما يكفي لفحص التشكيل والتجويد. أعيدي التسجيل قريبًا من الجوال في مكان هادئ.</div>`;
+    if (F.unclear) return dbg + `<div class="note warn">الصوت غير واضح بما يكفي لفحص التشكيل والتجويد. يُستحسن إعادة التسجيل قريبًا من الجوال في مكان هادئ.</div>`;
     const iss = F.issues.filter(it => ["حركة", "مخرج", "حرف", "شدة"].includes(it.kind));
     if (!iss.length) return `<div class="fine-head">الحركات والحروف</div><div class="good-msg">لم ألحظ أخطاء في الحركات والشدة ومخارج الحروف.</div>` + dbg;
     const byW = {}; for (const it of iss) (byW[it.w] = byW[it.w] || []).push(it);
@@ -835,7 +835,7 @@
     const rows = checks.map(({ r }) => {
       const I = TJ.INFO[r.rule], kinds = RK[r.rule], refW = r.w + 1;
       let v;
-      if (!kinds) v = { t: "ear", label: "قارني بالسماع" };
+      if (!kinds) v = { t: "ear", label: "المقارنة بالسماع" };
       else if (!measurable) v = { t: "na", label: "لم يُقيَّم" };
       else if (wordErr.has(refW)) { v = { t: "bad", label: "الكلمة نفسها قُرئت خطأ" }; totN++; }
       else {
@@ -852,9 +852,9 @@
     return `<div class="card">
       <b>أحكام التجويد في الآية</b>
       ${measurable && totN ? `<div class="result-score">التجويد: ${arNum(okN)} من ${arNum(totN)} صحيحة <span class="pill wait">تقديري</span></div>` : ""}
-      ${!AU ? `<div class="small">سجّلي تلاوتك ليقيّم «رتّل» كل حكم آليًا.</div>` : !measurable ? `<div class="small">لم أستطع تقييم الأحكام آليًا لهذا التسجيل؛ قارني بالسماع.</div>` : ""}
+      ${!AU ? `<div class="small">بعد تسجيل التلاوة يقيّم «رتّل» كل حكم آليًا.</div>` : !measurable ? `<div class="small">تعذّر تقييم الأحكام آليًا لهذا التسجيل؛ المقارنة هنا بالسماع.</div>` : ""}
       ${checks.length ? `<ul class="checks">${rows}</ul>` : `<div class="small">لا توجد أحكام بارزة في هذه الآية.</div>`}
-      <div class="small">أقيّم آليًا: الغنة والإخفاء والإدغام والإقلاب والمدود والقلقلة. أما الإظهار والتفخيم والترقيق فقارنيها بالسماع؛ لأن المحرّك يكتب لام الجلالة المفخّمة والمرققة بالحرف نفسه، فلا يفرّق بينهما. التقييم تقديري وقد يخطئ، فاستمعي للشيخ عند كل حكم.</div>
+      <div class="small">أقيّم آليًا: الغنة والإخفاء والإدغام والإقلاب والمدود والقلقلة. أما الإظهار والتفخيم والترقيق فتُقارن بالسماع؛ لأن المحرّك يكتب لام الجلالة المفخّمة والمرققة بالحرف نفسه، فلا يفرّق بينهما. التقييم تقديري وقد يخطئ، فيُستحسن الاستماع للشيخ عند كل حكم.</div>
     </div>`;
   }
   function renderDetail() {
@@ -886,7 +886,7 @@
         <div class="tj-tip" id="rv-tip" hidden></div>
         <div class="rec-row"><span class="small">تلاوتي:</span><audio id="rv-audio" controls preload="metadata" src="${esc(src)}"></audio></div>
         <div class="tools">
-          ${hasAudio(x.surah) ? `<button class="btn" id="rv-sheikh">▶ تلاوة الشيخ</button><button class="btn primary" id="rv-ab">قارني: الشيخ ثم أنا</button>` : `<a href="https://quran.com/${x.surah}/${x.ayah}" target="_blank" rel="noopener">تلاوة الشيخ على quran.com ↗</a>`}
+          ${hasAudio(x.surah) ? `<button class="btn" id="rv-sheikh">▶ تلاوة الشيخ</button><button class="btn primary" id="rv-ab">مقارنة: الشيخ ثم تلاوتي</button>` : `<a href="https://quran.com/${x.surah}/${x.ayah}" target="_blank" rel="noopener">تلاوة الشيخ على quran.com ↗</a>`}
         </div>
       </div>
       ${autoSection(x)}
@@ -894,8 +894,8 @@
       ${savedId && RV.db ? `<div class="card">
         <b>تصحيح المعلّمة (اختياري)</b>
         ${marks.length ? `<ul class="marks">${marks.map((m, j) => `<li><span class="qq">${A.words[m.i] || ""}</span><b>${esc(m.type)}</b>${m.note ? `<span>${esc(m.note)}</span>` : ""}${RV.canReview ? `<button class="btn ghost" data-del="${j}" style="margin-right:auto">إزالة</button>` : ""}</li>`).join("")}</ul>`
-          : `<div class="small">${rv.done ? "راجعت المعلّمة التلاوة ولم تسجّل أخطاء." : "لو شاركتِ التطبيق مع معلّمتك بصلاحية «مساهم» تستطيع الاستماع لتلاوتك وتعليم الخطأ على الكلمة نفسها."}</div>`}
-        ${RV.canReview ? `<div class="tools"><button class="btn${RV.marking ? " primary" : ""}" id="rv-mark">${RV.marking ? "إنهاء التعليم" : "✎ علّمي خطأ على كلمة"}</button>${!rv.done ? `<button class="btn" id="rv-done">✓ تمت المراجعة</button>` : ""}</div><div id="rv-form"></div>` : ""}
+          : `<div class="small">${rv.done ? "راجعت المعلّمة التلاوة ولم تسجّل أخطاء." : "عند مشاركة التطبيق مع المعلّم بصلاحية «مساهم» يستطيع الاستماع للتلاوة وتعليم الخطأ على الكلمة نفسها."}</div>`}
+        ${RV.canReview ? `<div class="tools"><button class="btn${RV.marking ? " primary" : ""}" id="rv-mark">${RV.marking ? "إنهاء التعليم" : "✎ تعليم خطأ على كلمة"}</button>${!rv.done ? `<button class="btn" id="rv-done">✓ تمت المراجعة</button>` : ""}</div><div id="rv-form"></div>` : ""}
       </div>` : ""}`;
     $("#rv-back").onclick = () => { RV.open = null; RV.marking = false; renderReviews(); };
     const del = $("#rv-del"); if (del) del.onclick = () => confirmDelete(x);
@@ -927,7 +927,7 @@
   function showMarkForm(x, savedId) {
     const F = $("#rv-form"); if (!F) return;
     const A = tjAnalyze(Q[x.surah - 1].v[x.ayah - 1]);
-    if (RV.sel == null) { F.innerHTML = `<div class="small">اضغطي على الكلمة التي فيها الخطأ في الآية بالأعلى.</div>`; return; }
+    if (RV.sel == null) { F.innerHTML = `<div class="small">الضغط على الكلمة التي فيها الخطأ في الآية بالأعلى.</div>`; return; }
     let type = "";
     F.innerHTML = `<div class="card" style="padding:12px"><div>الكلمة: <span style="font-family:var(--f-quran);font-size:1.4rem">${A.words[RV.sel]}</span></div>
       <div class="types">${ERR_TYPES.map(t => `<button class="chip" data-t="${t}" aria-pressed="false">${t}</button>`).join("")}</div>
@@ -945,14 +945,14 @@
     if (!id || !RV.db) return;
     try { await RV.db.doc("reviews/" + id).set({ marks: data.marks || [], comment: data.comment || "", done: !!data.done, updatedAt: Date.now() }); }
     catch (e) {
-      const F = $("#rv-form"); const msg = e && (e.code === "permission_denied" || e.code === "not_granted") ? "ليست لديك صلاحية التصحيح. اطلبي من صاحبة التطبيق مشاركته معك بصلاحية «مساهم» أو «محرر»." : "تعذّر حفظ التصحيح. حاولي مرة أخرى.";
+      const F = $("#rv-form"); const msg = e && (e.code === "permission_denied" || e.code === "not_granted") ? "لا توجد صلاحية للتصحيح. تلزم مشاركة التطبيق بصلاحية «مساهم» أو «محرر»." : "تعذّر حفظ التصحيح. يُرجى المحاولة مرة أخرى.";
       if (F) F.innerHTML = `<div class="err-msg">${msg}</div>`;
     }
   }
   function confirmDelete(x) {
     const D = $("#rv-detail");
     const box = document.createElement("div"); box.className = "note warn";
-    box.innerHTML = `حذف هذه التلاوة نهائيًا من هذا الجهاز؟ <button class="btn" id="rv-yes">نعم، احذفي</button> <button class="btn" id="rv-no">إلغاء</button>`;
+    box.innerHTML = `حذف هذه التلاوة نهائيًا من هذا الجهاز؟ <button class="btn" id="rv-yes">نعم، حذف</button> <button class="btn" id="rv-no">إلغاء</button>`;
     D.prepend(box);
     $("#rv-no").onclick = () => box.remove();
     $("#rv-yes").onclick = async () => {
@@ -997,7 +997,7 @@
     fetch("data/quran-ar.json").then(r => { if (!r.ok) throw 0; return r.json(); }),
     Promise.resolve({})
   ]).then(([q, t]) => { Q = q; TIMES = t; init(); })
-    .catch(() => { $("#loading").textContent = "تعذّر تحميل المصحف. تحقق من الاتصال ثم أعد تحميل الصفحة."; });
+    .catch(() => { $("#loading").textContent = "تعذّر تحميل المصحف. يُرجى التحقق من الاتصال ثم إعادة تحميل الصفحة."; });
 
   wireReviews();
   $("#live-btn").addEventListener("click", () => toggleLive());

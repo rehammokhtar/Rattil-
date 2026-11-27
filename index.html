@@ -296,7 +296,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       <button class="chip" id="m-tj" aria-pressed="false">تلوين أحكام التجويد</button>
     </div>
     <div class="note" id="m-audio-note" hidden></div>
-    <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span class="small">اضغطي على أي حرف ملوّن لمعرفة حكمه.</span></div>
+    <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span class="small">الضغط على أي حرف ملوّن يعرض حكمه.</span></div>
     <div class="surah-head" id="m-head"></div>
     <div class="ayat" id="m-ayat"></div>
   </section>
@@ -313,14 +313,14 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       <div class="target" id="t-target"></div>
       <div class="tj-tip" id="t-tip" hidden></div>
       <div class="tools">
-        <button class="btn" id="t-listen">▶ اسمعي الشيخ</button>
+        <button class="btn" id="t-listen">▶ الاستماع للشيخ</button>
         <button class="btn" id="t-prev">الآية السابقة</button>
         <button class="btn" id="t-next">الآية التالية</button>
       </div>
       <div class="rec-box">
-        <button class="btn primary big" id="live-btn">🎙 ابدئي التلاوة</button>
-        <div class="small">اضغطي، ثم اقرئي هذه الآية وحدها بدون استعاذة أو بسملة. يتابعك «رتّل» كلمة كلمة، وعند الإنهاء يبيّن أخطاء الكلمات والتشكيل والتجويد.</div>
-        <label class="small upl" for="rec-file">أو ارفعي تسجيلًا صوتيًا جاهزًا</label>
+        <button class="btn primary big" id="live-btn">🎙 بدء التلاوة</button>
+        <div class="small">بعد الضغط، تُقرأ هذه الآية وحدها بدون استعاذة أو بسملة. يتابع «رتّل» القراءة كلمة كلمة، وعند الإنهاء يبيّن أخطاء الكلمات والتشكيل والتجويد.</div>
+        <label class="small upl" for="rec-file">أو رفع تسجيل صوتي جاهز</label>
         <input type="file" id="rec-file" accept="audio/*" hidden>
         <div id="rec-state" class="small" aria-live="polite"></div>
       </div>
@@ -333,25 +333,25 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <details class="card alt" hidden>
       <summary>طريقة بديلة سريعة: التسميع بلوحة المفاتيح (تقارن الكلمات فقط)</summary>
     <div class="card" id="t-mic-card" style="justify-items:center;text-align:center" hidden>
-      <button class="mic" id="t-mic" aria-label="ابدأ التلاوة">
+      <button class="mic" id="t-mic" aria-label="بدء التلاوة">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       </button>
-      <div id="t-state" class="small">اضغط على الميكروفون وابدأ التلاوة، ثم اضغط مرة أخرى عند الانتهاء.</div>
+      <div id="t-state" class="small">الضغط على الميكروفون يبدأ التلاوة، والضغط مرة أخرى ينهيها.</div>
       <div class="heard" id="t-heard" aria-live="polite"></div>
     </div>
     <div class="card" id="t-kb">
       <b id="t-kb-title">التسميع من الجوال بميكروفون لوحة المفاتيح</b>
       <ol class="steps">
-        <li>اضغطي داخل المربع بالأسفل لتظهر لوحة المفاتيح.</li>
-        <li>اضغطي على أيقونة الميكروفون 🎙 في لوحة المفاتيح، واقرئي الآية بصوت واضح.</li>
-        <li>اضغطي «صحّحي قراءتي».</li>
+        <li>الضغط داخل المربع بالأسفل يُظهر لوحة المفاتيح.</li>
+        <li>الضغط على أيقونة الميكروفون 🎙 في لوحة المفاتيح، ثم قراءة الآية بصوت واضح.</li>
+        <li>الضغط على «تصحيح القراءة».</li>
       </ol>
       <textarea id="t-typed" rows="3" dir="rtl" lang="ar" placeholder="ستظهر قراءتك هنا…"></textarea>
-      <div class="tools"><button class="btn primary" id="t-check">صحّحي قراءتي</button><button class="btn" id="t-clear">مسح</button></div>
+      <div class="tools"><button class="btn primary" id="t-check">تصحيح القراءة</button><button class="btn" id="t-clear">مسح</button></div>
       <details class="help small"><summary>الميكروفون لا يظهر أو يكتب بالإنجليزية؟</summary>
         <ul>
-          <li><b>آيفون:</b> الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← إضافة لوحة مفاتيح جديدة ← العربية. وفي نفس الصفحة فعّلي «تمكين الإملاء». قبل القراءة بدّلي إلى لوحة المفاتيح العربية بزر الكرة 🌐 ثم اضغطي الميكروفون.</li>
-          <li><b>أندرويد (Gboard):</b> من إعدادات Gboard ← اللغات ← إضافة لوحة مفاتيح ← العربية. ثم بدّلي إليها بزر الكرة 🌐 أو بالضغط المطوّل على زر المسافة، واضغطي الميكروفون.</li>
+          <li><b>آيفون:</b> الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← إضافة لوحة مفاتيح جديدة ← العربية. وفي نفس الصفحة يُفعَّل «تمكين الإملاء». قبل القراءة يُبدَّل إلى لوحة المفاتيح العربية بزر الكرة 🌐 ثم الضغط على الميكروفون.</li>
+          <li><b>أندرويد (Gboard):</b> من إعدادات Gboard ← اللغات ← إضافة لوحة مفاتيح ← العربية. ثم يُبدَّل إليها بزر الكرة 🌐 أو بالضغط المطوّل على زر المسافة، ثم الضغط على الميكروفون.</li>
           <li>الإملاء الصوتي يكتب الكلمات بدون تشكيل، وهذا طبيعي؛ «رتّل» يقارن الكلمات بدون التشكيل.</li>
         </ul>
       </details>
@@ -362,7 +362,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
 
   <!-- التجويد -->
   <section class="view" id="v-tajweed" hidden>
-    <div class="note">التجويد يُتعلَّم بالسماع والتلقّي. في كل درس: اقرأ القاعدة، ثم استمع للمثال بصوت الشيخ الحصري، ثم شغّل «وضع التلقين» لتردد بعده، ثم سمّع الآية في قسم التسميع.</div>
+    <div class="note">التجويد يُتعلَّم بالسماع والتلقّي. في كل درس: قراءة القاعدة، ثم الاستماع للمثال بصوت الشيخ الحصري، ثم الترديد بعده في «وضع التلقين»، ثم تسميع الآية في قسم التسميع.</div>
     <div class="lessons" id="lessons"></div>
   </section>
 
@@ -375,7 +375,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <button class="btn" id="p-stop">■ إيقاف</button>
     <select id="p-rep" aria-label="عدد مرات تكرار كل آية"><option value="1">تكرار ×١</option><option value="3">تكرار ×٣</option><option value="5">تكرار ×٥</option><option value="10">تكرار ×١٠</option></select>
     <select id="p-rate" aria-label="سرعة التلاوة"><option value="0.75">سرعة بطيئة</option><option value="1" selected>سرعة عادية</option><option value="1.25">سرعة أعلى</option></select>
-    <button class="btn" id="p-talqeen" aria-pressed="false" title="يقرأ الشيخ الآية ثم يتوقف لتردد بعده">وضع التلقين</button>
+    <button class="btn" id="p-talqeen" aria-pressed="false" title="يقرأ الشيخ الآية ثم يتوقف للترديد بعده">وضع التلقين</button>
     <div class="now" id="p-now"></div>
   </div>
 </div>
