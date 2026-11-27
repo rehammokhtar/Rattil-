@@ -32,6 +32,7 @@ python3 -m http.server 8000
 ## إعادة بناء البيانات
 ```bash
 python3 tools/build_data.py --src ./sources
+python3 tools/build_huruf.py   # أمثلة الحروف والحركات من القرآن
 ```
 يحمّل المصادر المفتوحة (تحتاج `git` و`npm` و`curl`) ثم يولّد كل ملفات `data/`. تم التحقق من أنه يعيد إنتاج الملفات المنشورة نفسها حرفيًا.
 

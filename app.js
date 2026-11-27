@@ -1404,17 +1404,39 @@
       ${x.sab.length ? `<details class="card"><summary><b>سبب النزول (للوالدين)</b></summary>${x.sab.map(o => `<p class="ksab">${fmt(o)}</p>`).join("")}<div class="small">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div></details>` : ""}
       <div class="small">المعنى: التفسير الميسر.</div>`;
   }
+  // أمثلة قرآنية لكل حرف مع كل حركة (data/huruf.json) — نطق الكلمة من تسجيل quran.com كلمة بكلمة
+  let HURUF = null;
+  const hurufP = () => HURUF ? Promise.resolve(HURUF) : fetch("data/huruf.json").then(r => r.json()).then(d => (HURUF = d)).catch(() => null);
+  const HK = [["f", "\u064E", "فتحة", "صوت قصير مفتوح"], ["k", "\u0650", "كسرة", "صوت قصير مكسور"], ["d", "\u064F", "ضمة", "صوت قصير مضموم"], ["s", "\u0652", "سكون", "الحرف ساكن بلا حركة"], ["sh", "\u0651\u064E", "شدة", "الحرف مكرر: ساكن ثم متحرك"],
+    ["tf", "\u064B", "تنوين فتح", "فتحتان: فتحة ثم نون ساكنة"], ["tk", "\u064D", "تنوين كسر", "كسرتان: كسرة ثم نون ساكنة"], ["td", "\u064C", "تنوين ضم", "ضمتان: ضمة ثم نون ساكنة"],
+    ["ma", "\u064Eا", "مد بالألف", "فتحة ثم ألف: صوت طويل حركتين"], ["my", "\u0650ي", "مد بالياء", "كسرة ثم ياء: صوت طويل حركتين"], ["mw", "\u064Fو", "مد بالواو", "ضمة ثم واو: صوت طويل حركتين"]];
+  const wordAudio = new Audio();
+  const wbwURL = (s, a, w) => `https://audio.qurancdn.com/wbw/${pad3(s)}_${pad3(a)}_${pad3(w)}.mp3`;
+  function playWord(s, a, w) {
+    stopAll(); try { speechSynthesis.cancel(); } catch {}
+    wordAudio.src = wbwURL(s, a, w);
+    wordAudio.play().catch(() => { toast("تعذّر تشغيل الكلمة وحدها، فتُشغَّل الآية كاملة بصوت الحصري المعلّم."); play(s, a - 1, { reps: 1, rec: "Husary_Muallim_128kbps" }); });
+  }
+  function exampleHTML(ex) {
+    if (!ex) return `<span class="small">لا يوجد مثال مناسب في القرآن</span>`;
+    const [s, a, w, word, ci] = ex; const cl = TJ.analyze(word).W[0];
+    return `<span class="kex qq">${cl.map((c, k) => k === ci ? `<mark>${c.t}</mark>` : c.t).join("")}</span><span class="small">${esc(Q[s - 1].ar)} : ${arNum(a)}</span>`;
+  }
   function lettersHTML(d) {
     if (!quiz) newQuiz();
-    const hasVoice = HAS_TTS && !!(arVoice || findVoice());
     const sel = kidView.letter >= 0 ? LETTERS[kidView.letter] : null;
-    const forms = l => { const j = !NOJOIN.includes(l); return [[l, "وحده"], [j ? l + "‍" : l, "أول الكلمة"], ["‍" + l + (j ? "‍" : ""), "وسط الكلمة"], ["‍" + l, "آخر الكلمة"]]; };
+    const forms = l => { const j = !NOJOIN.includes(l); return [[l, "وحده"], [j ? l + "\u200D" : l, "أول الكلمة"], ["\u200D" + l + (j ? "\u200D" : ""), "وسط الكلمة"], ["\u200D" + l, "آخر الكلمة"]]; };
+    const H = sel && HURUF ? HURUF[sel[0]] || {} : {};
+    const syl = (L, k, h) => L === "ا" ? (k === "k" ? "إ\u0650" : k === "s" || k === "tk" || k === "td" ? "ء" + h : "أ" + h) : L + h;
     return `${sel ? `<div class="card kcard">
         <div class="kbig">${sel[0]}</div><div class="ktitle">حرف ${sel[1]}</div>
         <div class="kforms">${forms(sel[0]).map(([g, c]) => `<div><span class="kg">${g}</span><span class="small">${c}</span></div>`).join("")}</div>
-        <div class="fine-head">الحركات على حرف ${sel[1]}</div>
-        <div class="kharakat">${HARAKAT.map(([h, n, t]) => `<button class="khk" data-say="${sel[0] + h}"><span class="kg">${sel[0] + h}</span><b>${n}</b><span class="small">${t}</span></button>`).join("")}${sel[0] !== "ا" ? MADD.map(([h, n, t]) => `<button class="khk" data-say="${sel[0] + h}"><span class="kg">${sel[0] + h}</span><b>${n}</b><span class="small">${t}</span></button>`).join("") : ""}</div>
-        ${hasVoice ? `<div class="small">🔊 اضغط على أي مربع لسماعه بصوت الجهاز (نطق آلي تقريبي).</div>` : `<div class="small">لا يوجد صوت عربي في هذا الجهاز، فاقرأ المقاطع مع الطفل.</div>`}
+        <div class="fine-head">الحركات على حرف ${sel[1]} — مع مثال من القرآن</div>
+        <div class="small">الضغط على أي مربع يُسمِع كلمة المثال بصوت القارئ، والحرف المقصود مظلَّل فيها.</div>
+        ${HURUF ? `<div class="kharakat">${HK.filter(([k]) => !(sel[0] === "ا" && ["sh", "ma", "my", "mw"].includes(k))).map(([k, h, n, t]) => { const ex = H[k];
+          return `<button class="khk" ${ex ? `data-word="${ex[0]}:${ex[1]}:${ex[2]}"` : "disabled"}><span class="kg">${syl(sel[0], k, h)}</span><b>${n}</b><span class="small">${t}</span>${exampleHTML(ex)}${ex ? `<span class="kplay">🔊 من القرآن</span>` : ""}</button>`; }).join("")}</div>`
+          : `<div class="loading">جارٍ تحميل الأمثلة…</div>`}
+        <div class="small">نطق الكلمات من تسجيلات quran.com كلمة بكلمة، وإن تعذّر تُشغَّل الآية كاملة بصوت الحصري المعلّم. الأفضل دائمًا تعلّم النطق من معلّم.</div>
       </div>` : ""}
       <div class="kletters">${LETTERS.map(([l, n], i) => `<button class="kl${kidView.letter === i ? " cur" : ""}" data-kl="${i}"><span class="kg">${l}</span><span class="small">${n}</span></button>`).join("")}</div>
       <div class="card kcard kquiz">
@@ -1453,7 +1475,8 @@
     if (t.id === "k-narrate") { narrateStory(KD.stories[kidView.story], $("#k-withayat") ? $("#k-withayat").checked : true); return; }
     if (t.id === "k-nstop") { stopNarration(); return; }
     if (t.dataset.kstoryplay) { stopNarration(); const x = KD.stories[kidView.story]; play(x.s, x.a - 1, { continuous: true, reps: 1, until: x.b, rec: "Husary_64kbps" }); return; }
-    if (t.dataset.kl) { kidView.letter = +t.dataset.kl; const L = LETTERS[kidView.letter]; say(L[1]); renderKids(); return; }
+    if (t.dataset.kl) { kidView.letter = +t.dataset.kl; if (!HURUF) await hurufP(); renderKids(); return; }
+    if (t.dataset.word) { const [ws, wa, ww] = t.dataset.word.split(":").map(Number); playWord(ws, wa, ww); return; }
     if (t.dataset.say) { say(t.dataset.say); return; }
     if (t.dataset.kq) {
       if (t.dataset.kq === quiz.ans[0]) { d.quiz = (d.quiz || 0) + 1; kidsSave(K); t.classList.add("right"); if (d.quiz % 5 === 0) celebrate("نجمة جديدة! ⭐"); else celebrate("صحيح! 🌟"); setTimeout(() => { newQuiz(); renderKids(); }, 900); }
