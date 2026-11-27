@@ -134,7 +134,7 @@
       return `<div class="ayah" id="a-${n}" data-n="${n}">
         <div class="q">${state.tj ? tjHTML(v).join(" ") : v} <span class="num">${arNum(n)}</span></div>
         <div class="tj-tip" hidden></div>
-        ${state.meaning && T ? `<div class="pbody" style="padding:0;font-size:1.05rem">${esc(T.m[i] || "")}</div>` : ""}
+        ${state.meaning && T ? `<div class="mline">${esc(T.m[i] || "")}</div>` : ""}
         <div class="tools">
           ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استماع</button><button class="btn" data-act="from">⏵ من هنا للنهاية</button>` : ""}
           <button class="btn" data-act="tafsir" aria-expanded="false">التفسير والمعاني</button>
@@ -180,7 +180,7 @@
     if (tab) {
       const T = await getTafsir(state.surah); if (!T) return;
       ay.querySelectorAll(".ptabs button").forEach(b => b.setAttribute("aria-selected", b === tab));
-      ay.querySelector(".pbody").innerHTML = panelBody(T, n, tab.dataset.k);
+      ay.querySelector(".panel .pbody").innerHTML = panelBody(T, n, tab.dataset.k);
       return;
     }
     const b = e.target.closest("button[data-act]"); if (!b) return;
@@ -193,7 +193,7 @@
       const T = await getTafsir(state.surah);
       if (!T) { slot.innerHTML = `<div class="note warn">تعذّر تحميل التفسير. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.</div>`; return; }
       slot.innerHTML = panelHTML(T, n); b.setAttribute("aria-expanded", "true");
-      slot.querySelector(".pbody").innerHTML = panelBody(T, n, "m");
+      slot.querySelector(".panel .pbody").innerHTML = panelBody(T, n, "m");
     }
   });
 
