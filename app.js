@@ -1298,7 +1298,7 @@
         <button class="btn ghost" id="kid-rename">✏️ الاسم</button>
         <label class="sel kid-sel">الطفل <select id="kid-pick">${K.list.map(k => `<option value="${k.id}"${k.id === K.active ? " selected" : ""}>${k.name ? esc(k.name) : "طفل " + arNum(K.list.indexOf(k) + 1)}</option>`).join("")}<option value="__new">+ إضافة طفل</option></select></label>
       </div>
-      <div class="note kid-note">👨‍👩‍👧 <b>للوالدين:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «التفسير الميسر»، وأسباب النزول من «صحيح أسباب النزول».</div>
+      <div class="note kid-note">👨‍👩‍👧 <b>للوالدين:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «المختصر في تفسير القرآن الكريم» (مركز تفسير للدراسات القرآنية)، وأسباب النزول من «صحيح أسباب النزول».</div>
       <nav class="ktabs">${[["hifz", "🌟 احفظ"], ["stories", "📚 قصص"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
     const B = $("#kids-body");
     if (kidView.tab === "hifz") B.innerHTML = kidView.s ? kidSurahHTML(d) : kidMapHTML(d);
@@ -1332,7 +1332,7 @@
         <div class="kbtns"><button class="kbtn" id="k-all">🎧 السورة كاملة</button><button class="kbtn" id="k-mean" aria-pressed="${kidView.showMeaning}">💡 معنى الآية</button>${story >= 0 ? `<button class="kbtn" data-kstory="${story}">📚 قصة السورة</button>` : ""}</div>
         ${kidView.showMeaning ? `<div class="kmean">${esc(mean)}</div>` : ""}
       </div>
-      <details class="card"><summary><b>📖 عن سورة ${esc(su.ar)}</b></summary><p>${esc(intro.name)}</p><ul>${intro.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></details>
+      <details class="card"><summary><b>📖 عن سورة ${esc(su.ar)} (للوالدين)</b></summary><p>${esc(intro.name)}</p><ul>${intro.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></details>
       <div class="card kparent">
         <b>👨‍👩‍👧 للوالدين</b>
         <div class="small">بعد أن يقرأ الطفل السورة أمامكم من حفظه، أكّدوا حفظه لتُضاف النجمة الثالثة. يمكن أيضًا تجربة التسميع الآلي معه، والحكم الأخير لكم.</div>
@@ -1380,12 +1380,11 @@
       if (withAyat) play(x.s, cur - 1, { reps: 1, rec: "Husary_64kbps", onEnd: () => { if (NARR === my) meaning(); }, onErr: () => { if (NARR === my) meaning(); } });
       else meaning();
     };
-    speakChunks(x.t + ". " + KD.intro[x.s].goals[0], step);
+    speakChunks(x.t, step);
     // لو لم يبدأ الصوت خلال ٤ ثوانٍ فالجهاز بلا صوت عربي
     setTimeout(() => { if (NARR === my && !my.started) { NARR = my; const box = document.getElementById("k-vhelp"); stopNarration(); if (box) box.innerHTML = VOICE_HELP; } }, 4000);
   }
   function storyHTML(x) {
-    const intro = KD.intro[x.s];
     let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<li data-sa="${a}"><div class="kayah sm">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></div><div class="kmean">${esc(KD.m[x.s][a - 1])}</div><button class="btn" data-kplay="${x.s}:${a}">🔊 استمع</button></li>`;
     const hasVoice = HAS_TTS; findVoice();
     return `<div class="controls"><button class="btn" id="k-sback">→ كل القصص</button></div>
@@ -1396,13 +1395,13 @@
           <button class="kbtn" id="k-nstop">■ إيقاف</button>
         </div>
         ${hasVoice ? `<label class="kchk"><input type="checkbox" id="k-withayat"${store.get("narrAyat", true) ? " checked" : ""}> تلاوة الشيخ لكل آية قبل معناها</label>
-        <div class="small">تُقرأ معاني الآيات بصوت الجهاز (نطق آلي)، والمعنى من التفسير الميسر.</div>` : `<div class="small">هذا المتصفح لا يدعم القراءة الصوتية؛ يمكن قراءة القصة للطفل من النص بالأسفل، والاستماع لتلاوة الآيات.</div>`}
+        <div class="small">تُقرأ معاني الآيات بصوت الجهاز (نطق آلي)، والمعنى من «المختصر في تفسير القرآن الكريم».</div>` : `<div class="small">هذا المتصفح لا يدعم القراءة الصوتية؛ يمكن قراءة القصة للطفل من النص بالأسفل، والاستماع لتلاوة الآيات.</div>`}
         <div id="k-vhelp"></div>
       </div>
-      <div class="card kcard"><div class="ktitle">${x.e} ${esc(x.t)}</div><div class="small">سورة ${esc(Q[x.s - 1].ar)} · الآيات ${arNum(x.a)}–${arNum(x.b)}</div><p>${esc(intro.goals[0])}</p></div>
+      <div class="card kcard"><div class="ktitle">${x.e} ${esc(x.t)}</div><div class="small">سورة ${esc(Q[x.s - 1].ar)} · الآيات ${arNum(x.a)}–${arNum(x.b)}</div></div>
       <ol class="kstory">${ay}</ol>
       ${x.sab.length ? `<details class="card"><summary><b>سبب النزول (للوالدين)</b></summary>${x.sab.map(o => `<p class="ksab">${fmt(o)}</p>`).join("")}<div class="small">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div></details>` : ""}
-      <div class="small">المعنى: التفسير الميسر.</div>`;
+      <div class="small">نص القصة هو آيات القرآن ومعناها من «المختصر في تفسير القرآن الكريم» (مركز تفسير للدراسات القرآنية)، دون أي نص مؤلَّف أو مولَّد.</div>`;
   }
   // أمثلة قرآنية لكل حرف مع كل حركة (data/huruf.json) — نطق الكلمة من تسجيل quran.com كلمة بكلمة
   let HURUF = null;

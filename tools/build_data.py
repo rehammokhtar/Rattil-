@@ -75,7 +75,7 @@ def build_meta(src):
         return [[int(a), int(b)] for a, b in re.findall(r"\[(\d+),\s*(\d+)\]", t[i:j])]
     wjson(os.path.join(DATA, "meta.json"), {"juz": grab("Juz")[:30], "hq": grab("HizbQaurter")[:240], "page": grab("Page")[:604]})
 
-KID_STORIES = [  # (العنوان، الرمز، السورة، من، إلى، الجزء) — نص القصة من القرآن والتفسير الميسر فقط
+KID_STORIES = [  # (العنوان، الرمز، السورة، من، إلى، الجزء) — نص القصة من القرآن و«المختصر في التفسير» فقط، بلا نص مولَّد
     ("أصحاب الفيل", "🐘", 105, 1, 5, 30), ("قريش ورحلة الشتاء والصيف", "🐪", 106, 1, 4, 30),
     ("الصحابي الأعمى ابن أم مكتوم", "🤲", 80, 1, 10, 30), ("موسى عليه السلام وفرعون", "🌊", 79, 15, 26, 30),
     ("أصحاب الأخدود", "🔥", 85, 4, 10, 30), ("عاد وثمود وفرعون", "🏛️", 89, 6, 14, 30),
@@ -93,7 +93,10 @@ def build_kids(src, Q):
         assert len(d) == len(Q[s - 1]["v"]), s
         m = re.search(r"تسمية السورة\s*(.*?)\s*من مقاصد السورة\s*(.*?)\s*\[التفسير\]\s*(.*)", d[0]["text"], re.S)
         out["intro"][str(s)] = {"name": m.group(1).strip().lstrip("•").strip(), "goals": [g.strip().lstrip("•").strip() for g in m.group(2).split("•") if g.strip()]}
-        out["m"][str(s)] = [m.group(3).strip()] + [x["text"].strip() for x in d[1:]]
+        # المعاني من «المختصر» (آية آية، جمل قصيرة)؛ نسخة «الميسر» هنا تكرّر نص الآية الأولى مع مقدمة السورة في الآيات المجمّعة
+        mk = sorted(tafsir(src, "ar-tafsir-al-mukhtasar", s), key=lambda x: x["ayah"])
+        assert len(mk) == len(Q[s - 1]["v"]), s
+        out["m"][str(s)] = [x["text"].strip() for x in mk]
     def sab(s, rng):
         p = os.path.join(A, f"{s:03d}.json")
         if not os.path.exists(p): return []
