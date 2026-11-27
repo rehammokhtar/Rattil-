@@ -69,7 +69,11 @@
     const rb = document.getElementById("m-resume"); if (rb) rb.hidden = true;
     playRange(s, i);
   }
+  // تفعيل التلقين مؤقتًا (الترديد ×٣) مع إرجاعه لحالته عند الانتهاء أو الإيقاف
+  function tempTalqeen() { P.tqRestore = P.talqeen; P.talqeen = true; $("#p-talqeen").setAttribute("aria-pressed", "true"); }
+  function endTalqeen() { if (P.tqRestore == null) return; P.talqeen = P.tqRestore; P.tqRestore = null; $("#p-talqeen").setAttribute("aria-pressed", P.talqeen); }
   function stopAll(msg) {
+    endTalqeen();
     audio.pause(); clearTimeout(P.gapTimer);
     P.mode = "idle"; P.onEnd = null; P.onErr = null;
     if (location.hash === "#mushaf" || !location.hash) setTimeout(() => { try { renderResume(); } catch {} }, 0);
@@ -86,7 +90,7 @@
   });
   $("#p-stop").addEventListener("click", () => stopAll());
   $("#p-rate").addEventListener("change", e => { audio.playbackRate = +e.target.value; });
-  $("#p-talqeen").addEventListener("click", e => { P.talqeen = !P.talqeen; e.currentTarget.setAttribute("aria-pressed", P.talqeen); });
+  $("#p-talqeen").addEventListener("click", e => { P.tqRestore = null; P.talqeen = !P.talqeen; e.currentTarget.setAttribute("aria-pressed", P.talqeen); });
 
   /* ================= المصحف والتفسير ================= */
   function surahOptions(sel) {
@@ -193,7 +197,13 @@
     const b = e.target.closest("button[data-act]"); if (!b) return;
     if (b.dataset.act === "listen") play(state.surah, n - 1);
     if (b.dataset.act === "mem") { const on = !isMem(state.surah, n); setMem(state.surah, [n], on); b.setAttribute("aria-pressed", on); }
-    if (b.dataset.act === "wird") { await metaP; const Wd = setWird(state.surah, n); renderWirdMini(); if (Wd.jumped) toast("تم حفظ الموضع. القفزة كبيرة فلم تُحسب صفحاتها في ورد اليوم."); b.textContent = "📍 تم حفظ الموضع"; setTimeout(() => { b.textContent = "📍 وصلت هنا"; }, 1500); }
+    if (b.dataset.act === "wird") {
+      await metaP; const key = state.surah + ":" + n, force = wirdConfirm === key;
+      const Wd = setWird(state.surah, n, force);
+      if (Wd.pending) { wirdConfirm = key; toast("هذا الموضع بعيد عن آخر موضع في الختمة. للتأكيد: الضغط على «وصلت هنا» مرة أخرى."); return; }
+      wirdConfirm = ""; renderWirdMini(); if (Wd.jumped) toast("تم نقل الموضع، ولم تُحسب صفحات القفزة في ورد اليوم.");
+      b.textContent = "📍 تم حفظ الموضع"; setTimeout(() => { b.textContent = "📍 وصلت هنا"; }, 1500);
+    }
     if (b.dataset.act === "bm") { b.setAttribute("aria-pressed", toggleBm(state.surah, n)); if (typeof renderProgressIfOpen === "function") renderProgressIfOpen(); }
     if (b.dataset.act === "from") { $("#p-from").value = n; play(state.surah, n - 1, { continuous: true }); }
     if (b.dataset.act === "recite") { setTasmee(state.surah, n); location.hash = "#tasmee"; }
@@ -384,22 +394,22 @@
     { t: "أحكام الميم الساكنة", d: "للميم الساكنة (مْ) ثلاثة أحكام.", rules: [
       { n: "الإخفاء الشفوي", l: "ب", x: "تُخفى الميم عند الباء مع غنة.", ex: [105, 4, "تَرۡمِيهِم بِحِجَارَةٖ"] },
       { n: "الإدغام الشفوي (المثلين)", l: "م", x: "تُدغم الميم الساكنة في الميم التي بعدها مع غنة.", ex: [106, 4, "أَطۡعَمَهُم مِّن"] },
-      { n: "الإظهار الشفوي", l: "باقي الحروف", x: "تُنطق الميم واضحة، وانتبه لإظهارها خاصة عند الواو والفاء.", ex: [105, 1, "أَلَمۡ تَرَ"] }
+      { n: "الإظهار الشفوي", l: "باقي الحروف", x: "تُنطق الميم واضحة، مع الانتباه لإظهارها خاصة عند الواو والفاء.", ex: [105, 1, "أَلَمۡ تَرَ"] }
     ] },
     { t: "الغنة في النون والميم المشددتين", d: "كل نون أو ميم مشددة (نّ، مّ) تُغنّ بمقدار حركتين، والغنة صوت يخرج من الأنف.", rules: [
-      { n: "النون المشددة", l: "نّ", x: "أطل الغنة حركتين.", ex: [114, 1, "ٱلنَّاسِ"] },
-      { n: "الميم المشددة", l: "مّ", x: "أطل الغنة حركتين.", ex: [78, 1, "عَمَّ"] }
+      { n: "النون المشددة", l: "نّ", x: "تُطال الغنة حركتين.", ex: [114, 1, "ٱلنَّاسِ"] },
+      { n: "الميم المشددة", l: "مّ", x: "تُطال الغنة حركتين.", ex: [78, 1, "عَمَّ"] }
     ] },
     { t: "القلقلة", d: "اضطراب في الصوت عند نطق حروف «قطب جد» إذا كانت ساكنة، حتى يُسمع لها نبرة قوية.", rules: [
       { n: "القلقلة الصغرى", l: "ق ط ب ج د", x: "إذا كان الحرف ساكنًا في وسط الكلام.", ex: [112, 3, "لَمۡ يَلِدۡ"] },
-      { n: "القلقلة الكبرى", l: "ق ط ب ج د", x: "إذا كان الحرف في آخر الكلمة ووقفت عليه، وتكون أوضح.", ex: [113, 1, "ٱلۡفَلَقِ"] },
+      { n: "القلقلة الكبرى", l: "ق ط ب ج د", x: "إذا كان الحرف في آخر الكلمة ووُقف عليه، وتكون أوضح.", ex: [113, 1, "ٱلۡفَلَقِ"] },
       { n: "قلقلة الحرف المشدد عند الوقف", l: "ب", x: "عند الوقف على حرف مشدد من حروف القلقلة تكون القلقلة أقوى ما يكون.", ex: [111, 1, "وَتَبَّ"] }
     ] },
     { t: "المدود", d: "المد إطالة الصوت بحرف المد (ا، و، ي). يقاس المد بالحركات، والحركة بقدر قبض الإصبع أو بسطه.", rules: [
       { n: "المد الطبيعي — حركتان", l: "ا و ي", x: "حرف مد لا يأتي بعده همز ولا سكون.", ex: [1, 4, "مَٰلِكِ"] },
       { n: "المد المتصل — ٤ أو ٥ حركات", l: "مد + همزة في الكلمة نفسها", x: "يجب مدّه أربع أو خمس حركات، ويجوز ست عند الوقف إذا كانت الهمزة آخر الكلمة.", ex: [110, 1, "جَآءَ"] },
       { n: "المد المنفصل — ٤ أو ٥ حركات", l: "مد آخر كلمة + همزة أول التي بعدها", x: "يمد أربع أو خمس حركات في رواية حفص من طريق الشاطبية.", ex: [108, 1, "إِنَّآ أَعۡطَيۡنَٰكَ"] },
-      { n: "المد العارض للسكون — ٢ أو ٤ أو ٦", l: "عند الوقف", x: "إذا وقفت على كلمة قبل آخرها حرف مد.", ex: [1, 3, "ٱلرَّحِيمِ"] },
+      { n: "المد العارض للسكون — ٢ أو ٤ أو ٦", l: "عند الوقف", x: "عند الوقف على كلمة قبل آخرها حرف مد.", ex: [1, 3, "ٱلرَّحِيمِ"] },
       { n: "المد اللازم — ٦ حركات", l: "مد + حرف مشدد", x: "يجب مده ست حركات دائمًا.", ex: [1, 7, "وَلَا ٱلضَّآلِّينَ"] },
       { n: "مد اللين — عند الوقف", l: "وْ يْ بعد فتح", x: "واو أو ياء ساكنة قبلها فتح، يجوز مدها عند الوقف ٢ أو ٤ أو ٦.", ex: [106, 3, "ٱلۡبَيۡتِ"] }
     ] },
@@ -435,8 +445,7 @@
     const s = +b.dataset.s, a = +b.dataset.a;
     if (b.dataset.act === "hear") play(s, a - 1, { reps: 1 });
     if (b.dataset.act === "talqeen") {
-      const was = P.talqeen; P.talqeen = true; $("#p-talqeen").setAttribute("aria-pressed", "true");
-      play(s, a - 1, { reps: 3, onEnd: () => { P.talqeen = was; $("#p-talqeen").setAttribute("aria-pressed", was); } });
+      play(s, a - 1, { reps: 3, onEnd: endTalqeen }); tempTalqeen();
     }
     if (b.dataset.act === "recite") { setTasmee(s, a); location.hash = "#tasmee"; }
   });
@@ -544,7 +553,7 @@
   function setLiveBtn(on) {
     const b = $("#live-btn");
     b.classList.toggle("on", on);
-    b.innerHTML = on ? "■ إنهاء التلاوة" : "🎙 بدء التلاوة";
+    b.innerHTML = on === "prep" ? "⏳ جارٍ تجهيز المحرّك…" : on ? "■ إنهاء التلاوة" : "🎙 بدء التلاوة";
     $("#t-target").classList.toggle("listening", on);
   }
   const MIC_ERR = {
@@ -576,7 +585,7 @@
     try { if (window.TilawaLib) prepared = window.TilawaLib.prepareMicrophone(); } catch {}
     const s = state.tSurah, a = state.tAyah, b = Math.max(a, state.tTo || a);
     LIVE = { s, a, b, prepared, pcm: [], events: [] };
-    setLiveBtn(true); renderTarget(null);
+    setLiveBtn("prep"); setRec("جارٍ تجهيز محرّك التصحيح والميكروفون…"); renderTarget(null);
     try {
       const tilawa = await loadEngine(msg => setRec(msg));
       if (!prepared) prepared = window.TilawaLib.prepareMicrophone();
@@ -584,7 +593,7 @@
       LIVE.session = session;
       session.subscribe(e => { if (LIVE && LIVE.session === session) { LIVE.events.push(e); onLiveEvent(e, s, a, b); } });
       session.onAudio(pcm => { if (LIVE && LIVE.session === session) LIVE.pcm.push(new Float32Array(pcm)); });
-      LIVE.mic = await tilawa.listen(session, { prepared });
+      LIVE.mic = await tilawa.listen(session, { prepared }); setLiveBtn(true);
       setRec(b > a ? "جارٍ الاستماع… وعند الانتهاء من الآيات: «إنهاء التلاوة»." : "جارٍ الاستماع… وعند الانتهاء من الآية: «إنهاء التلاوة».");
     } catch (e) {
       try { prepared && prepared.release(); } catch {}
@@ -817,7 +826,8 @@
     try { const id = await saveRecording(blob, s, a, auto, b); if (RV.open === "local") RV.local.savedId = id; } catch { setRec("تم التصحيح، لكن تعذّر حفظ التسجيل على الجهاز.", true); }
   }
   async function handleRecording(file) {
-    if (busy || LIVE) return; busy = true;
+    if (LIVE) { setRec("يُرجى إنهاء التلاوة المباشرة أولًا، ثم رفع الملف.", true); return; }
+    if (busy) return; busy = true;
     const s = state.tSurah, a = state.tAyah, b = Math.max(a, state.tTo || a);
     let auto = null;
     try { auto = await analyze(file, s, a, msg => setRec(msg), b); setRec(""); }
@@ -974,7 +984,7 @@
     const range = []; for (let a = a0; a <= b0; a++) range.push(a);
     const allMem = range.every(a => isMem(x.surah, a));
     const head = `
-      ${x.studyBack ? `<div class="note">تمت إضافة نتيجة التلاوة إلى الاختبار. <button class="btn primary" id="rv-study">↩ العودة لنتيجة الاختبار</button></div>` : ""}
+      ${x.studyBack === "fail" ? `<div class="note warn">لم تُحسب هذه التلاوة في الاختبار لأن التصحيح الآلي لم يتعرّف عليها. يمكن إعادة التسجيل، أو العودة للاختبار. <button class="btn primary" id="rv-study">↩ العودة لنتيجة الاختبار</button></div>` : x.studyBack ? `<div class="note">تمت إضافة نتيجة التلاوة إلى الاختبار. <button class="btn primary" id="rv-study">↩ العودة لنتيجة الاختبار</button></div>` : ""}
       <div class="controls"><button class="btn" id="rv-back">${isLocal ? "إغلاق النتيجة" : "→ السجل"}</button>${!isLocal ? `<button class="btn ghost" id="rv-del">حذف هذه التلاوة</button>` : ""}</div>
       <div class="card">
         <div class="small">${esc(su.ar)} · ${multi ? `الآيات ${arNum(a0)}–${arNum(b0)}` : `الآية ${arNum(a0)}`} · ${esc(fmtDate(x.createdAt))}</div>
@@ -1105,7 +1115,7 @@
   let searchLimit = 50, searchTimer = 0;
   function renderSearch() {
     const q = $("#q").value, box = $("#q-res");
-    if (norm(q.replace(/\s/g, "")).length < 2) { box.innerHTML = `<div class="small">اكتب كلمتين أو جزءًا من آية (حرفان على الأقل). لا حاجة لكتابة التشكيل.</div>`; return; }
+    if (norm(q.replace(/\s/g, "")).length < 2) { box.innerHTML = `<div class="small">يكفي كتابة كلمتين أو جزء من آية (حرفان على الأقل). لا حاجة لكتابة التشكيل.</div>`; return; }
     const { qn, res } = doSearch(q);
     if (!res.length) { box.innerHTML = `<div class="small">لا توجد نتائج لـ«${esc(q.trim())}».</div>`; return; }
     const qk = qn.map(skel2).filter(x => x.length >= 2);
@@ -1164,11 +1174,14 @@
     const en = p < 604 ? gIdx(META.page[p][0], META.page[p][1]) : cum()[114] + 1;
     return (p - 1) + (g - st + 1) / (en - st);
   }
-  function setWird(s, a) {
+  // القفزة الكبيرة (أكثر من جزأين أو ضعف الهدف) تحتاج تأكيدًا، ولا تُحسب صفحاتها في ورد اليوم
+  let wirdConfirm = "";
+  function setWird(s, a, force) {
     const W = wirdGet(), g = gIdx(s, a);
-    if (!W.start) W.start = today();
     let jumped = false;
     if (g > W.pos) { const d = pagePos(g) - pagePos(W.pos); if (d <= Math.max(45, W.goal * 2)) W.log[today()] = (W.log[today()] || 0) + d; else jumped = true; }
+    if (jumped && !force) return { ...W, jumped, pending: true };
+    if (!W.start) W.start = today();
     W.pos = g; store.set("wird", W); return { ...W, jumped };
   }
   function streak(W) {
@@ -1207,7 +1220,7 @@
         <div class="meter"><i style="width:${Math.min(100, 100 * done / W.goal)}%"></i></div>
         <div class="small">${W.pos ? `آخر موضع: سورة ${esc(Q[ps - 1].ar)}، الآية ${arNum(pa)} (صفحة ${arNum(pageOf(ps, pa))}، الجزء ${arNum(juzOf(ps, pa))}).` : ""} ${left ? `بهذا الهدف تنتهي الختمة بعد حوالي ${arNum(daysLeft)} ${daysLeft === 1 ? "يوم" : "يومًا"}.` : "ختمة مكتملة. تقبّل الله!"}</div>
         <div class="tools"><button class="btn primary" id="pg-go">📖 متابعة الورد</button><button class="btn ghost" id="pg-new">بدء ختمة جديدة</button></div>`
-      : `<div class="small">ابدأ الختمة، ثم في المصحف اضغط 📍 «وصلت هنا» تحت آخر آية تقرؤها في كل مرة. يحسب «رتّل» الصفحات ويحفظ موضعك.</div>
+      : `<div class="small">بعد بدء الختمة، يُضغط في المصحف على 📍 «وصلت هنا» تحت آخر آية تقرؤها في كل مرة. يحسب «رتّل» الصفحات ويحفظ موضعك.</div>
         <div class="tools"><button class="btn primary" id="pg-start">بدء الختمة من الفاتحة</button></div>`}
     </div>`;
     // الحفظ
@@ -1226,11 +1239,11 @@
       <div class="stat-row"><div class="stat"><b>${arNum(total)}</b><span>آية محفوظة</span></div><div class="stat"><b>${arNum(surahs.filter(s => M[s].length === Q[s - 1].v.length).length)}</b><span>سورة كاملة</span></div><div class="stat"><b>${arNum(due.length)}</b><span>للمراجعة اليوم</span></div></div>
       ${surahs.length ? `${due.length ? `<div class="fine-head">للمراجعة اليوم</div><ul class="plist">${due.map(row).join("")}</ul>` : ""}
         <div class="fine-head">كل المحفوظ</div><ul class="plist">${surahs.filter(s => !due.includes(s)).map(row).join("") || `<li class="small">كل المحفوظ تمت مراجعته. ما شاء الله!</li>`}</ul>`
-      : `<div class="small">في المصحف، اضغط ✓ «حفظتها» تحت كل آية تحفظها، أو بعد تسميع صحيح. يذكّرك «رتّل» بمراجعتها على فترات متباعدة (بعد يوم، ثم ٣ أيام، ثم أسبوع، ثم أسبوعين، ثم شهر، ثم شهرين، ثم ٣ أشهر) حتى تثبت.</div>`}
+      : `<div class="small">في المصحف، يُضغط على ✓ «حفظتها» تحت كل آية تحفظها، أو بعد تسميع صحيح. يذكّرك «رتّل» بمراجعتها على فترات متباعدة (بعد يوم، ثم ٣ أيام، ثم أسبوع، ثم أسبوعين، ثم شهر، ثم شهرين، ثم ٣ أشهر) حتى تثبت.</div>`}
     </div>`;
     const B = bms();
-    const bmCard = `<div class="card"><b>العلامات 🔖</b>${B.length ? `<ul class="plist">${B.map((b, i) => `<li class="bm-row"><button class="res" data-s="${b.s}" data-a="${b.a}"><span class="ref">${esc(Q[b.s - 1].ar)} : ${arNum(b.a)}</span><span class="rq">${Q[b.s - 1].v[b.a - 1].split(" ").slice(0, 8).join(" ")}${Q[b.s - 1].v[b.a - 1].split(" ").length > 8 ? " …" : ""}</span></button><button class="btn ghost" data-bmdel="${i}" aria-label="حذف العلامة">✕</button></li>`).join("")}</ul>` : `<div class="small">لا توجد علامات. في المصحف اضغط 🔖 تحت أي آية لحفظ علامة عليها.</div>`}</div>`;
-    const bkCard = `<div class="card"><b>💾 النسخة الاحتياطية</b><div class="small">كل تقدّمك (الحفظ، والمراجعة، والورد، والعلامات، ونتائج الاختبارات، وركن الأطفال) محفوظ على هذا الجهاز. احفظ نسخة في ملف لتسترجعها على أي جهاز أو بعد مسح المتصفح. التسجيلات الصوتية لا تدخل في النسخة لكبر حجمها.</div>
+    const bmCard = `<div class="card"><b>العلامات 🔖</b>${B.length ? `<ul class="plist">${B.map((b, i) => `<li class="bm-row"><button class="res" data-s="${b.s}" data-a="${b.a}"><span class="ref">${esc(Q[b.s - 1].ar)} : ${arNum(b.a)}</span><span class="rq">${Q[b.s - 1].v[b.a - 1].split(" ").slice(0, 8).join(" ")}${Q[b.s - 1].v[b.a - 1].split(" ").length > 8 ? " …" : ""}</span></button><button class="btn ghost" data-bmdel="${i}" aria-label="حذف العلامة">✕</button></li>`).join("")}</ul>` : `<div class="small">لا توجد علامات. في المصحف يُضغط على 🔖 تحت أي آية لحفظ علامة عليها.</div>`}</div>`;
+    const bkCard = `<div class="card"><b>💾 النسخة الاحتياطية</b><div class="small">كل تقدّمك (الحفظ، والمراجعة، والورد، والعلامات، ونتائج الاختبارات، وركن الأطفال) محفوظ على هذا الجهاز. يمكن حفظ نسخة في ملف لاسترجاعها على أي جهاز أو بعد مسح المتصفح. التسجيلات الصوتية لا تدخل في النسخة لكبر حجمها.</div>
       <div class="tools"><button class="btn primary" id="bk-exp">⬇ حفظ نسخة احتياطية</button><label class="btn" for="bk-imp">⬆ استرجاع نسخة</label><input type="file" id="bk-imp" accept="application/json,.json" hidden></div><div id="bk-msg" class="small"></div></div>`;
     $("#pg").innerHTML = wirdCard + memCard + bmCard + bkCard;
   }
@@ -1238,7 +1251,7 @@
   $("#pg").addEventListener("click", e => {
     const t = e.target.closest("button"); if (!t) return;
     const W = wirdGet();
-    if (t.id === "bk-exp") { exportBackup(); $("#bk-msg").textContent = "تم إنشاء الملف. احفظه في مكان آمن (مثلًا Google Drive)."; return; }
+    if (t.id === "bk-exp") { exportBackup(); $("#bk-msg").textContent = "تم إنشاء الملف. يُستحسن حفظه في مكان آمن (مثلًا Google Drive)."; return; }
     if (t.id === "pg-start") { W.start = today(); W.pos = 0; store.set("wird", W); renderProgress(); return; }
     if (t.id === "pg-go") { const [s, a] = fromG(Math.min(W.pos + 1, cum()[114])); goTo(s, a); return; }
     if (t.id === "pg-new") { t.outerHTML = `<span class="small">بدء ختمة جديدة من الفاتحة؟</span> <button class="btn" id="pg-new-yes">نعم</button>`; return; }
@@ -1312,7 +1325,7 @@
         <label class="sel kid-sel">الطفل <select id="kid-pick">${K.list.map(k => `<option value="${k.id}"${k.id === K.active ? " selected" : ""}>${k.name ? esc(k.name) : "طفل " + arNum(K.list.indexOf(k) + 1)}</option>`).join("")}<option value="__new">+ إضافة طفل</option></select></label>
       </div>
       <div class="note kid-note">👨‍👩‍👧 <b>للوالدين:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «المختصر في تفسير القرآن الكريم» (مركز تفسير للدراسات القرآنية)، وأسباب النزول من «صحيح أسباب النزول».</div>
-      <nav class="ktabs">${[["hifz", "🌟 احفظ"], ["stories", "📚 قصص"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
+      <nav class="ktabs">${[["hifz", "🌟 الحفظ"], ["stories", "📚 قصص"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
     const B = $("#kids-body");
     if (kidView.tab === "hifz") B.innerHTML = kidView.s ? kidSurahHTML(d) : kidMapHTML(d);
     else if (kidView.tab === "stories") B.innerHTML = kidView.story >= 0 ? storyHTML(KD.stories[kidView.story]) : storiesHTML();
@@ -1338,8 +1351,8 @@
         <div class="kayah">${su.v[a - 1]} <span class="num">${arNum(a)}</span></div>
         <div class="kbtns">
           <button class="kbtn" id="k-prev"${a <= 1 ? " disabled" : ""}>▶ السابقة</button>
-          <button class="kbtn big" id="k-play">🔊 استمع</button>
-          <button class="kbtn big" id="k-rep">🔁 ردّد ×٣</button>
+          <button class="kbtn big" id="k-play">🔊 استماع</button>
+          <button class="kbtn big" id="k-rep">🔁 ترديد ×٣</button>
           <button class="kbtn" id="k-next"${a >= n ? " disabled" : ""}>التالية ◀</button>
         </div>
         <div class="kbtns"><button class="kbtn" id="k-all">🎧 السورة كاملة</button><button class="kbtn" id="k-mean" aria-pressed="${kidView.showMeaning}">💡 معنى الآية</button>${story >= 0 ? `<button class="kbtn" data-kstory="${story}">📚 قصة السورة</button>` : ""}</div>
@@ -1398,12 +1411,12 @@
     setTimeout(() => { if (NARR === my && !my.started) { NARR = my; const box = document.getElementById("k-vhelp"); stopNarration(); if (box) box.innerHTML = VOICE_HELP; } }, 4000);
   }
   function storyHTML(x) {
-    let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<li data-sa="${a}"><div class="kayah sm">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></div><div class="kmean">${esc(KD.m[x.s][a - 1])}</div><button class="btn" data-kplay="${x.s}:${a}">🔊 استمع</button></li>`;
+    let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<li data-sa="${a}"><div class="kayah sm">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></div><div class="kmean">${esc(KD.m[x.s][a - 1])}</div><button class="btn" data-kplay="${x.s}:${a}">🔊 استماع</button></li>`;
     const hasVoice = HAS_TTS; findVoice();
     return `<div class="controls"><button class="btn" id="k-sback">→ كل القصص</button></div>
       <div class="card kcard">
         <div class="kbtns">
-          ${hasVoice ? `<button class="kbtn big" id="k-narrate">🗣 استمع للقصة</button>` : ""}
+          ${hasVoice ? `<button class="kbtn big" id="k-narrate">🗣 الاستماع للقصة</button>` : ""}
           <button class="kbtn" data-kstoryplay="1">🎧 تلاوة آيات القصة فقط</button>
           <button class="kbtn" id="k-nstop">■ إيقاف</button>
         </div>
@@ -1470,12 +1483,12 @@
     if (t.id === "k-mean") { kidView.showMeaning = !kidView.showMeaning; renderKids(); return; }
     if (t.id === "k-play") { play(s, kidView.a - 1, { reps: 1, rec }); return; }
     if (t.id === "k-rep") {
-      const a = kidView.a, was = P.talqeen; P.talqeen = true;
+      const a = kidView.a;
       play(s, a - 1, { reps: 3, rec: "Husary_64kbps", onEnd: () => {
-        P.talqeen = was; const K2 = kidsGet(), d2 = kidData(K2), set = new Set(d2.prac[s] || []); set.add(a); d2.prac[s] = [...set]; kidsSave(K2);
+        endTalqeen(); const K2 = kidsGet(), d2 = kidData(K2), set = new Set(d2.prac[s] || []); set.add(a); d2.prac[s] = [...set]; kidsSave(K2);
         if (set.size >= Q[s - 1].v.length) award(s, "p"); else celebrate("رائع! ⭐");
         if (location.hash === "#kids") renderKids();
-      } });
+      } }); tempTalqeen();
       return;
     }
     if (t.id === "k-all") { play(s, 0, { continuous: true, reps: 1, rec, onEnd: () => { award(s, "l"); if (location.hash === "#kids") renderKids(); } }); return; }
@@ -1505,6 +1518,7 @@
     }
   });
   function renameKid() {
+    if ($("#kid-name")) { $("#kid-name").focus(); return; }
     const top = $("#kids-top"); const box = document.createElement("div"); box.className = "card";
     box.innerHTML = `<label class="sel">اسم الطفل <input type="text" id="kid-name" maxlength="30" placeholder="مثلًا: مريم"></label><div class="tools"><button class="btn primary" id="kid-name-ok">حفظ</button></div>`;
     top.appendChild(box); $("#kid-name").focus();
@@ -1547,7 +1561,7 @@
         <label class="sel">إلى الآية <select id="st-b">${Array.from({ length: Math.min(n, S.a + MAX_STUDY - 1) - S.a + 1 }, (_, i) => `<option value="${S.a + i}"${S.a + i === S.b ? " selected" : ""}>${arNum(S.a + i)}</option>`).join("")}</select></label>
       </div>
       <div class="small">المرحلة ١: بطاقات تعلّم لكل آية (المعنى، الكلمات، التفسير، سبب النزول، تدبّر وعمل، لمسات لغوية، التجويد). المرحلة ٢: اختبار بنتيجة من ١٠٠: الفهم ٤٠ · التجويد ٢٠ · الحفظ ١٠ · التلاوة ٣٠.</div>
-      <div class="tools"><button class="btn primary" id="st-learn">📖 ابدأ التعلّم</button><button class="btn" id="st-quiz">📝 الاختبار مباشرة</button></div>
+      <div class="tools"><button class="btn primary" id="st-learn">📖 بدء التعلّم</button><button class="btn" id="st-quiz">📝 الاختبار مباشرة</button></div>
     </div>
     ${recent.length ? `<div class="card"><b>آخر الاختبارات</b><ul class="plist">${recent.map(t => `<li><div class="pr-top"><b>${esc(Q[t.s - 1].ar)} ${arNum(t.a)}–${arNum(t.b)}</b><span class="pill ${t.score >= 80 ? "done" : t.score >= 50 ? "wait" : "errs"}">${arNum(t.score)} / ١٠٠</span><span class="small">${esc(fmtDate(t.date))}${t.rec == null ? " · بدون تلاوة" : ""}</span></div><div class="tools"><button class="btn" data-st-open="${t.s}:${t.a}:${t.b}">فتح المقطع</button></div></li>`).join("")}</ul></div>` : ""}`;
   }
@@ -1558,7 +1572,7 @@
     const S = studyGet(), su = Q[S.s - 1];
     const [T, TD, TW] = await Promise.all([getTafsir(S.s), getTD(S.s), getTW(S.s)]);
     const L = tdProg().learned;
-    let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 ابدأ الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button></div>
+    let html = `<div class="controls"><button class="btn" id="st-back">→ اختيار مقطع</button><button class="btn primary" id="st-quiz">📝 بدء الاختبار</button><button class="btn" id="st-play">▶ استماع للمقطع</button></div>
       <div class="card"><b>سورة ${esc(su.ar)} · الآيات ${arNum(S.a)}–${arNum(S.b)}</b><div class="meter"><i style="width:${100 * countLearned(S) / (S.b - S.a + 1)}%"></i></div><div class="small">فهمت ${arNum(countLearned(S))} من ${arNum(S.b - S.a + 1)} آيات</div></div>`;
     for (let a = S.a; a <= S.b; a++) {
       const k = SV.tab[a] || "m", done = L[S.s + ":" + a];
@@ -1662,7 +1676,7 @@
       const pre = w.slice(0, cut).join(" "), real = new Set(su.v.map(nq));
       let others = distinctPick(ok, su.v.filter((v, i) => i !== a - 1 && v.split(" ").length >= 4).map(half).filter(h => !real.has(nq(pre + " " + h))), 3);
       if (others.length < 3) others = others.concat(distinctPick(ok, extra.filter(v => v.split(" ").length >= 4).map(half).filter(v => !others.some(o => nq(o) === nq(v))), 3 - others.length));
-      if (others.length >= 2) { const opts = shuffle([ok, ...others]); qs.push({ part: "h", kind: "أكمل الآية", prompt: `<div class="rv-ayah sm">${w.slice(0, cut).join(" ")} …</div>أكمل الآية ${arNum(a)}:`, opts: opts.map(o => `<span class="qq">${shorten(o, 90)}</span>`), ans: opts.indexOf(ok), exp: `<span class="qq">${su.v[a - 1]}</span>`, src: "المصحف" }); }
+      if (others.length >= 2) { const opts = shuffle([ok, ...others]); qs.push({ part: "h", kind: "أكمل الآية", prompt: `<div class="rv-ayah sm">${w.slice(0, cut).join(" ")} …</div>إكمال الآية ${arNum(a)}:`, opts: opts.map(o => `<span class="qq">${shorten(o, 90)}</span>`), ans: opts.indexOf(ok), exp: `<span class="qq">${su.v[a - 1]}</span>`, src: "المصحف" }); }
     }
     const order = { f: 0, t: 1, h: 2 };
     return qs.sort((x, y) => order[x.part] - order[y.part]);
@@ -1746,7 +1760,7 @@
   // نتيجة التسميع تعود للاختبار
   function studyRecitationDone(s, a, b, auto) {
     if (!pendingStudy || pendingStudy.s !== s || pendingStudy.a !== a || pendingStudy.b !== b || !SV.quiz || SV.quiz.id !== pendingStudy.id) return false;
-    if (!(auto && auto.locked)) return false; // لم يُتعرَّف على التلاوة: لا تُحسب، ويمكن إعادة المحاولة
+    if (!(auto && auto.locked)) return "fail"; // لم يُتعرَّف على التلاوة: لا تُحسب، ويمكن إعادة المحاولة
     let sc = 0;
     {
       let tot = 0; for (let k = a; k <= b; k++) tot += Q[s - 1].v[k - 1].split(" ").filter(Boolean).length;
@@ -1772,7 +1786,7 @@
       old.forEach(k => localStorage.removeItem(k));
       for (const [k, v] of E) localStorage.setItem(k, v);
       location.reload();
-    } catch { const m = $("#bk-msg"); if (m) { m.textContent = "الملف غير صالح. اختر ملف نسخة احتياطية من «رتّل»."; m.className = "err-msg"; } }
+    } catch { const m = $("#bk-msg"); if (m) { m.textContent = "الملف غير صالح. يُرجى اختيار ملف نسخة احتياطية من «رتّل»."; m.className = "err-msg"; } }
   }
 
   /* ================= مشاركة التطبيق ================= */
