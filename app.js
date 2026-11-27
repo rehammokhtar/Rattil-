@@ -38,6 +38,7 @@
   function playRange(s, i) {
     P.surah = s; P.idx = i; P.mode = "playing";
     store.set("last", { s, a: i + 1, t: Date.now() });
+    { const pf = document.getElementById("p-from"); if (pf && +pf.dataset.s === s) pf.value = i + 1; }
     audio.src = ayahURL(s, i + 1);
     audio.playbackRate = +$("#p-rate").value;
     audio.play().catch(() => stopAll("تعذّر تشغيل الصوت. يُرجى التحقق من الاتصال بالإنترنت."));
@@ -81,7 +82,7 @@
   }
   $("#p-play").addEventListener("click", () => {
     if (P.mode !== "idle") { stopAll(); return; }
-    play(state.surah, 0, { continuous: true });
+    play(state.surah, Math.max(0, (+$("#p-from").value || 1) - 1), { continuous: true });
   });
   $("#p-stop").addEventListener("click", () => stopAll());
   $("#p-rate").addEventListener("change", e => { audio.playbackRate = +e.target.value; });
@@ -135,7 +136,7 @@
         <div class="tj-tip" hidden></div>
         ${state.meaning && T ? `<div class="pbody" style="padding:0;font-size:1.05rem">${esc(T.m[i] || "")}</div>` : ""}
         <div class="tools">
-          ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استماع</button>` : ""}
+          ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استماع</button><button class="btn" data-act="from">⏵ من هنا للنهاية</button>` : ""}
           <button class="btn" data-act="tafsir" aria-expanded="false">التفسير والمعاني</button>
           <button class="btn" data-act="recite">🎙 تسميع الآية</button>
           ${sb ? `<span class="badge">لها سبب نزول</span>` : ""}
@@ -145,6 +146,8 @@
     }).join("");
     $("#p-play").disabled = !hasAudio(s.id);
     $("#m-legend").hidden = !state.tj;
+    const pf = $("#p-from");
+    if (+pf.dataset.s !== s.id) { pf.innerHTML = s.v.map((_, i) => `<option value="${i + 1}">من الآية ${arNum(i + 1)}</option>`).join(""); pf.dataset.s = s.id; }
     renderResume();
     syncButtons();
   }
@@ -182,6 +185,7 @@
     }
     const b = e.target.closest("button[data-act]"); if (!b) return;
     if (b.dataset.act === "listen") play(state.surah, n - 1);
+    if (b.dataset.act === "from") { $("#p-from").value = n; play(state.surah, n - 1, { continuous: true }); }
     if (b.dataset.act === "recite") { setTasmee(state.surah, n); location.hash = "#tasmee"; }
     if (b.dataset.act === "tafsir") {
       const slot = ay.querySelector(".panel-slot");
@@ -986,6 +990,7 @@
     VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; });
     document.querySelectorAll("nav.tabs a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#p-play").hidden = v !== "mushaf";
+    $("#p-from").hidden = v !== "mushaf";
     if (v === "mushaf") renderMushaf();
     if (v === "tasmee") renderTasmee();
     if (v === "tasmee") { if (RV.open !== "local") RV.open = null; RV.open ? renderDetail() : renderReviews(); }
