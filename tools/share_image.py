@@ -38,8 +38,8 @@ for t in kids:
 top = 380
 d.rectangle([0, top, W, H], fill=CREAM); d.rectangle([0, top, W, top + 6], fill=GOLD)
 T((R, top + 52), "التثبيت كتطبيق في ٣ خطوات", F(kufi, 36, 700), LAPIS)
-steps = [("١", "فتح الرابط في متصفح كروم", False), ("٢", "الضغط على قائمة النقاط الثلاث", True), ("٣", "اختيار «تثبيت التطبيق»", False)]
-colw = (W - 60) // 3; sy = top + 108; f25 = F(plex, 25)
+steps = [("١", "فتح الرابط في كروم", False), ("٢", "قائمة النقاط الثلاث", True), ("٣", "«تثبيت التطبيق»", False)]
+colw = (W - 240) // 3; sy = top + 108; f25 = F(plex, 25)
 for i, (n, t, dots) in enumerate(steps):
     xr = R - i * colw
     d.ellipse([xr - 44, sy - 22, xr, sy + 22], fill=LAPIS)
@@ -55,5 +55,10 @@ b3 = d.textbbox((R, iy), seg1, font=f22, anchor="rs", direction="rtl", language=
 d.line([(ix - 9, iy - 14), (ix - 9, iy + 2), (ix + 9, iy + 2), (ix + 9, iy - 14)], fill=INK, width=3)
 d.line([(ix, iy - 24), (ix, iy - 6)], fill=INK, width=3); d.line([(ix - 6, iy - 18), (ix, iy - 24), (ix + 6, iy - 18)], fill=INK, width=3)
 T((ix - 22, iy), seg2, f22, INK)
-d.text((W // 2, H - 18), "rehammokhtar.github.io/Rattil-", font=F(plex, 26), fill=LAPIS, anchor="ms")
+d.text((W // 2 + 90, H - 18), "rehammokhtar.github.io/Rattil-", font=F(plex, 26), fill=LAPIS, anchor="ms")
+# رمز QR للرابط
+qr = Image.open("icons/qr.png").convert("RGB").resize((170, 170), Image.NEAREST)
+d.rounded_rectangle([28, top + 30, 28 + 190, top + 30 + 190], radius=14, fill=WHITE)
+im.paste(qr, (38, top + 40))
+d.text((28 + 95, H - 8), "امسح للفتح", font=F(plex, 18), fill=INK, anchor="ms", direction="rtl", language="ar")
 im.save("icons/share.png")

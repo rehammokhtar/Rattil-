@@ -1979,12 +1979,27 @@
   /* ================= مشاركة التطبيق ================= */
   const APP_URL = "https://rehammokhtar.github.io/Rattil-/";
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
-  $("#share-app").addEventListener("click", async () => {
-    const data = { title: "رتّل — تعلّم القرآن الكريم", text: "تطبيق مجاني لتعلّم القرآن: المصحف والتفسير، ١٤ قارئًا، تسميع بتصحيح آلي، تدبّر واختبار، وتلاوة مع التفسير الصوتي. وركن للأطفال فيه حفظ جزء عمّ وتبارك، وتفسير بالفيديو والصوت، وقصص القرآن والسيرة النبوية.", url: APP_URL };
-    try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(APP_URL); toast("تم نسخ رابط التطبيق ✓ يمكن لصقه في واتساب أو أي مكان."); }
-    catch { toast(APP_URL); }
+  // المشاركة: نافذة فيها رمز QR والرابط، مع المشاركة المباشرة أو النسخ
+  const SHARE_DATA = { title: "رتّل — تعلّم القرآن الكريم", text: "تطبيق مجاني لتعلّم القرآن: المصحف والتفسير، ١٤ قارئًا، تسميع بتصحيح آلي، تدبّر واختبار، وتلاوة مع التفسير الصوتي. وركن للأطفال فيه حفظ جزء عمّ وتبارك، وتفسير بالفيديو والصوت، وقصص القرآن والسيرة النبوية.", url: APP_URL };
+  function closeShare() { const m = $("#share-sheet"); if (m) m.remove(); }
+  $("#share-app").addEventListener("click", () => {
+    closeShare();
+    const m = document.createElement("div"); m.id = "share-sheet"; m.className = "sheet-bg";
+    m.innerHTML = `<div class="sheet" role="dialog" aria-label="مشاركة التطبيق">
+      <b>مشاركة «رتّل»</b>
+      <img src="icons/qr.svg" alt="رمز QR لرابط التطبيق" class="qrimg" width="220" height="220">
+      <div class="small">امسح الرمز بكاميرا الجوال لفتح التطبيق</div>
+      <div class="qrlink" dir="ltr">${APP_URL}</div>
+      <div class="tools">${navigator.share ? `<button class="btn primary" id="sh-share">↗ مشاركة</button>` : ""}<button class="btn${navigator.share ? "" : " primary"}" id="sh-copy">نسخ الرابط</button><a class="btn" href="icons/qr.png" download="rattil-qr.png">تنزيل رمز QR</a><button class="btn ghost" id="sh-close">إغلاق</button></div>
+    </div>`;
+    document.body.appendChild(m);
+    m.addEventListener("click", async e => {
+      if (e.target === m || e.target.id === "sh-close") { closeShare(); return; }
+      if (e.target.id === "sh-share") { try { await navigator.share(SHARE_DATA); closeShare(); } catch (er) { if (!(er && er.name === "AbortError")) toast("تعذّرت المشاركة؛ يمكن نسخ الرابط."); } return; }
+      if (e.target.id === "sh-copy") { try { await navigator.clipboard.writeText(APP_URL); toast("تم نسخ رابط التطبيق ✓"); } catch { toast(APP_URL); } }
+    });
   });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeShare(); });
   /* ================= التنقل ================= */
   const VIEWS = ["mushaf", "tasmee", "study", "tajweed", "progress", "kids"];
   let lessonsDone = false;

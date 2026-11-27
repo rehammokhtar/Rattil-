@@ -2,6 +2,9 @@
 
 ## 👈 [رابط التطبيق: rehammokhtar.github.io/Rattil-](https://rehammokhtar.github.io/Rattil-/)
 
+<img src="icons/qr.png" alt="رمز QR لرابط التطبيق" width="160">
+
+
 [![رابط التطبيق](https://img.shields.io/badge/%D8%B1%D8%A7%D8%A8%D8%B7%20%D8%A7%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82-%D8%B1%D8%AA%D9%91%D9%84-1f4f8f?style=for-the-badge)](https://rehammokhtar.github.io/Rattil-/)
 
 [![رتّل](icons/share.png?v=4)](https://rehammokhtar.github.io/Rattil-/)
