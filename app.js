@@ -1896,7 +1896,7 @@
   const APP_URL = "https://rehammokhtar.github.io/Rattil-/";
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
   $("#share-app").addEventListener("click", async () => {
-    const data = { title: "رتّل — تعلّم القرآن الكريم", text: "تطبيق مجاني لتعلّم القرآن: المصحف والتفسير، ١٤ قارئًا، تسميع بتصحيح آلي، تدبّر واختبار، وركن للأطفال.", url: APP_URL };
+    const data = { title: "رتّل — تعلّم القرآن الكريم", text: "تطبيق مجاني لتعلّم القرآن: المصحف والتفسير، ١٤ قارئًا، تسميع بتصحيح آلي، تدبّر واختبار، وتلاوة مع التفسير الصوتي. وركن للأطفال فيه حفظ جزء عمّ وتبارك، وتفسير بالفيديو والصوت، وقصص القرآن والسيرة النبوية.", url: APP_URL };
     try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(APP_URL); toast("تم نسخ رابط التطبيق ✓ يمكن لصقه في واتساب أو أي مكان."); }
     catch { toast(APP_URL); }
