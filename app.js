@@ -13,7 +13,7 @@
   let Q = [], TIMES = {};
   const tafsirCache = {};
   const state = {
-    surah: store.get("surah", 1), size: store.get("size", "1.9rem"), meaning: store.get("meaning", false),
+    surah: store.get("surah", 1), size: store.get("size", "1.9rem"), meaning: store.get("meaning", false), words: store.get("words", false),
     tj: store.get("tj", false), tTj: store.get("tTj", true),
     tSurah: store.get("tSurah", 1), tAyah: store.get("tAyah", 1), veil: store.get("veil", false)
   };
@@ -135,6 +135,7 @@
         <div class="q">${state.tj ? tjHTML(v).join(" ") : v} <span class="num">${arNum(n)}</span></div>
         <div class="tj-tip" hidden></div>
         ${state.meaning && T ? `<div class="mline">${esc(T.m[i] || "")}</div>` : ""}
+        ${state.words && T && T.g[n] ? `<div class="gline">${fmt(T.g[n].replace(/\s*\n\s*/g, "\n"))}</div>` : ""}
         <div class="tools">
           ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استماع</button><button class="btn" data-act="from">⏵ من هنا للنهاية</button>` : ""}
           <button class="btn" data-act="tafsir" aria-expanded="false">التفسير والمعاني</button>
@@ -1002,6 +1003,8 @@
     surahOptions($("#m-surah")); surahOptions($("#t-surah"));
     $("#m-surah").value = state.surah; $("#m-size").value = state.size;
     $("#m-meaning").setAttribute("aria-pressed", state.meaning);
+    $("#m-words").setAttribute("aria-pressed", state.words);
+    $("#m-words").addEventListener("click", e => { state.words = !state.words; store.set("words", state.words); e.currentTarget.setAttribute("aria-pressed", state.words); renderMushaf(); });
     $("#t-surah").value = state.tSurah; fillAyahSelect(); $("#t-ayah").value = state.tAyah;
     $("#m-surah").addEventListener("change", e => { stopAll(); state.surah = +e.target.value; store.set("surah", state.surah); renderMushaf(); });
     $("#m-size").addEventListener("change", e => { state.size = e.target.value; store.set("size", state.size); $("#m-ayat").style.setProperty("--qsize", state.size); });
