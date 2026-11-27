@@ -25,7 +25,7 @@
   try { audio.preservesPitch = true; } catch {}
   const P = { surah: 0, idx: 0, mode: "idle", reps: 1, repLeft: 0, talqeen: false, continuous: false, gapTimer: 0, onEnd: null };
   const pad3 = n => String(n).padStart(3, "0");
-  const ayahURL = (s, a) => `https://everyayah.com/data/${state.reciter || "Husary_64kbps"}/${pad3(s)}${pad3(a)}.mp3`;
+  const ayahURL = (s, a) => `https://everyayah.com/data/${P.rec || state.reciter || "Husary_64kbps"}/${pad3(s)}${pad3(a)}.mp3`;
 
   function highlight(s, i) {
     document.querySelectorAll(".ayah.playing").forEach(e => e.classList.remove("playing"));
@@ -62,9 +62,9 @@
       P.gapTimer = setTimeout(next, dur * 1000);
     } else next();
   }
-  function play(s, i, { continuous = false, reps, onEnd = null, until = 0 } = {}) {
+  function play(s, i, { continuous = false, reps, onEnd = null, until = 0, rec = null } = {}) {
     stopAll();
-    P.reps = reps || +$("#p-rep").value; P.repLeft = P.reps; P.continuous = continuous; P.onEnd = onEnd; P.until = until;
+    P.reps = reps || +$("#p-rep").value; P.repLeft = P.reps; P.continuous = continuous; P.onEnd = onEnd; P.until = until; P.rec = rec;
     $("#player").hidden = false;
     const rb = document.getElementById("m-resume"); if (rb) rb.hidden = true;
     playRange(s, i);
@@ -1236,8 +1236,178 @@
     setTimeout(() => { setTasmee(s, a); if (typeof setTasmeeTo === "function") setTasmeeTo(Math.min(b, a + 9)); }, 0);
   }
 
+  /* ================= ركن الأطفال ================= */
+  let KD = null;
+  const kdP = () => KD ? Promise.resolve(KD) : fetch("data/kids.json").then(r => r.json()).then(d => (KD = d));
+  const KID_ORDER = [1, ...Array.from({ length: 37 }, (_, i) => 114 - i)];
+  const KID_REC = [["Husary_Muallim_128kbps", "الحصري المعلّم (مع ترديد الأطفال)"], ["Minshawy_Teacher_128kbps", "المنشاوي المعلّم"], ["Husary_64kbps", "الحصري (مرتّل)"]];
+  const kidsGet = () => store.get("kids", { list: [{ id: "k1", name: "" }], active: "k1", data: {} });
+  function kidData(K) { K = K || kidsGet(); const d = K.data[K.active] || (K.data[K.active] = { stars: {}, prac: {}, quiz: 0 }); return d; }
+  function kidsSave(K) { store.set("kids", K); }
+  const starCount = d => Object.values(d.stars).reduce((n, x) => n + (x.l ? 1 : 0) + (x.p ? 1 : 0) + (x.m ? 1 : 0), 0) + Math.floor((d.quiz || 0) / 5);
+  const LEVELS = [[0, "🌱", "بداية الطريق"], [5, "⭐", "نجم صغير"], [15, "🌙", "قمر منير"], [30, "🏅", "حافظ صغير"], [60, "🏆", "بطل جزء عمّ"], [100, "👑", "تاج القرآن"]];
+  const levelOf = n => { let L = LEVELS[0], next = null; for (let i = 0; i < LEVELS.length; i++) { if (n >= LEVELS[i][0]) { L = LEVELS[i]; next = LEVELS[i + 1] || null; } } return { L, next }; };
+  let kidView = { tab: "hifz", s: 0, a: 1, story: -1, letter: -1, showMeaning: false };
+  function award(s, key) {
+    const K = kidsGet(), d = kidData(K); const st = d.stars[s] || (d.stars[s] = {});
+    if (st[key]) return false; st[key] = 1; kidsSave(K); celebrate(); return true;
+  }
+  function celebrate(msg) {
+    const c = $("#kid-cele"); c.textContent = msg || ["ما شاء الله! 🌟", "رائع! ⭐", "ممتاز! 🌟", "بارك الله فيك! ⭐"][Math.floor(Math.random() * 4)];
+    c.hidden = false; c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
+    clearTimeout(celebrate.t); celebrate.t = setTimeout(() => { c.hidden = true; }, 2200);
+  }
+  const starsHTML = st => ["l", "p", "m"].map(k => `<span class="kstar${st && st[k] ? " on" : ""}">★</span>`).join("");
+  // نطق الحروف بصوت المتصفح إن توفر صوت عربي
+  let arVoice = null;
+  function findVoice() { try { const vs = speechSynthesis.getVoices(); arVoice = vs.find(v => /^ar/i.test(v.lang)) || null; } catch { arVoice = null; } return arVoice; }
+  try { speechSynthesis.onvoiceschanged = () => { findVoice(); if (location.hash === "#kids" && kidView.tab === "letters") renderKids(); }; findVoice(); } catch {}
+  function say(t) { try { if (!arVoice && !findVoice()) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = arVoice; u.lang = arVoice.lang; u.rate = 0.8; speechSynthesis.speak(u); } catch {} }
+
+  const LETTERS = [["ا", "ألف"], ["ب", "باء"], ["ت", "تاء"], ["ث", "ثاء"], ["ج", "جيم"], ["ح", "حاء"], ["خ", "خاء"], ["د", "دال"], ["ذ", "ذال"], ["ر", "راء"], ["ز", "زاي"], ["س", "سين"], ["ش", "شين"], ["ص", "صاد"], ["ض", "ضاد"], ["ط", "طاء"], ["ظ", "ظاء"], ["ع", "عين"], ["غ", "غين"], ["ف", "فاء"], ["ق", "قاف"], ["ك", "كاف"], ["ل", "لام"], ["م", "ميم"], ["ن", "نون"], ["ه", "هاء"], ["و", "واو"], ["ي", "ياء"]];
+  const NOJOIN = "اددذرزو";
+  const HARAKAT = [["\u064E", "فتحة", "صوت قصير بفتح الفم"], ["\u0650", "كسرة", "صوت قصير بخفض الفم"], ["\u064F", "ضمة", "صوت قصير بضم الشفتين"], ["\u0652", "سكون", "الحرف بلا حركة"], ["\u0651\u064E", "شدة", "الحرف مكرر مرتين"], ["\u064B", "تنوين فتح", "فتحتان: فتحة ثم نون ساكنة"], ["\u064D", "تنوين كسر", "كسرتان: كسرة ثم نون ساكنة"], ["\u064C", "تنوين ضم", "ضمتان: ضمة ثم نون ساكنة"]];
+  const MADD = [["َا", "مد بالألف", "فتحة ثم ألف: صوت طويل"], ["ِي", "مد بالياء", "كسرة ثم ياء: صوت طويل"], ["ُو", "مد بالواو", "ضمة ثم واو: صوت طويل"]];
+  let quiz = null;
+  function newQuiz() { const pool = LETTERS.slice(); const ans = pool[Math.floor(Math.random() * pool.length)]; const opts = [ans]; while (opts.length < 4) { const c = pool[Math.floor(Math.random() * pool.length)]; if (!opts.includes(c)) opts.push(c); } opts.sort(() => Math.random() - 0.5); quiz = { ans, opts }; }
+
+  async function renderKids() {
+    await kdP();
+    const K = kidsGet(), d = kidData(K), stars = starCount(d), { L, next } = levelOf(stars);
+    const kid = K.list.find(k => k.id === K.active) || K.list[0];
+    $("#kids-top").innerHTML = `
+      <div class="kid-hero">
+        <div class="kid-badge">${L[1]}</div>
+        <div class="kid-who">
+          <div class="kid-name">${kid.name ? esc(kid.name) : "ركن الأطفال"}</div>
+          <div><b>${arNum(stars)}</b> نجمة · ${esc(L[2])}${next ? ` · باقٍ ${arNum(next[0] - stars)} للوسام ${next[1]}` : ""}</div>
+        </div>
+        <button class="btn ghost" id="kid-rename">✏️ الاسم</button>
+        <label class="sel kid-sel">الطفل <select id="kid-pick">${K.list.map(k => `<option value="${k.id}"${k.id === K.active ? " selected" : ""}>${k.name ? esc(k.name) : "طفل " + arNum(K.list.indexOf(k) + 1)}</option>`).join("")}<option value="__new">+ إضافة طفل</option></select></label>
+      </div>
+      <div class="note kid-note">👨‍👩‍👧 <b>للوالدين:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «التفسير الميسر»، وأسباب النزول من «صحيح أسباب النزول».</div>
+      <nav class="ktabs">${[["hifz", "🌟 احفظ"], ["stories", "📚 قصص"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
+    const B = $("#kids-body");
+    if (kidView.tab === "hifz") B.innerHTML = kidView.s ? kidSurahHTML(d) : kidMapHTML(d);
+    else if (kidView.tab === "stories") B.innerHTML = kidView.story >= 0 ? storyHTML(KD.stories[kidView.story]) : storiesHTML();
+    else B.innerHTML = lettersHTML(d);
+  }
+  function kidMapHTML(d) {
+    return `<div class="small">رتّب «رتّل» السور من الفاتحة ثم من الناس صعودًا. لكل سورة ٣ نجوم: ⭐ الاستماع للسورة كاملة، ⭐ الترديد بعد الشيخ لكل الآيات، ⭐ الحفظ (يؤكده الوالدان).</div>
+      <div class="kmap">${KID_ORDER.map(s => `<button class="ktile${d.stars[s] && d.stars[s].m ? " done" : ""}" data-ks="${s}"><span class="kname">${esc(Q[s - 1].ar)}</span><span class="kst">${starsHTML(d.stars[s])}</span></button>`).join("")}</div>`;
+  }
+  function kidSurahHTML(d) {
+    const s = kidView.s, su = Q[s - 1], n = su.v.length, a = Math.min(kidView.a, n), st = d.stars[s] || {}, prac = new Set(d.prac[s] || []);
+    const intro = KD.intro[s], mean = KD.m[s][a - 1];
+    const story = KD.stories.findIndex(x => x.s === s);
+    return `<div class="controls"><button class="btn" id="k-back">→ كل السور</button><label class="sel">صوت الشيخ <select id="k-rec">${KID_REC.map(([k, l]) => `<option value="${k}"${k === (store.get("kidRec", KID_REC[0][0])) ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
+      <div class="card kcard">
+        <div class="ktitle">سورة ${esc(su.ar)} <span class="kst">${starsHTML(st)}</span></div>
+        <div class="kprog">${Array.from({ length: n }, (_, i) => `<button class="kdot${i + 1 === a ? " cur" : ""}${prac.has(i + 1) ? " ok" : ""}" data-ka="${i + 1}" aria-label="الآية ${arNum(i + 1)}">${arNum(i + 1)}</button>`).join("")}</div>
+        <div class="kayah">${su.v[a - 1]} <span class="num">${arNum(a)}</span></div>
+        <div class="kbtns">
+          <button class="kbtn" id="k-prev"${a <= 1 ? " disabled" : ""}>▶ السابقة</button>
+          <button class="kbtn big" id="k-play">🔊 استمع</button>
+          <button class="kbtn big" id="k-rep">🔁 ردّد ×٣</button>
+          <button class="kbtn" id="k-next"${a >= n ? " disabled" : ""}>التالية ◀</button>
+        </div>
+        <div class="kbtns"><button class="kbtn" id="k-all">🎧 السورة كاملة</button><button class="kbtn" id="k-mean" aria-pressed="${kidView.showMeaning}">💡 معنى الآية</button>${story >= 0 ? `<button class="kbtn" data-kstory="${story}">📚 قصة السورة</button>` : ""}</div>
+        ${kidView.showMeaning ? `<div class="kmean">${esc(mean)}</div>` : ""}
+      </div>
+      <details class="card"><summary><b>📖 عن سورة ${esc(su.ar)}</b></summary><p>${esc(intro.name)}</p><ul>${intro.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></details>
+      <div class="card kparent">
+        <b>👨‍👩‍👧 للوالدين</b>
+        <div class="small">بعد أن يقرأ الطفل السورة أمامكم من حفظه، أكّدوا حفظه لتُضاف النجمة الثالثة. يمكن أيضًا تجربة التسميع الآلي معه، والحكم الأخير لكم.</div>
+        <div class="tools"><button class="btn" id="k-tasmee">🎙 تسميع آلي (تجريبي)</button><button class="btn primary" id="k-mem"${st.m ? " disabled" : ""}>${st.m ? "✓ تم تأكيد الحفظ" : "✓ حفظ الطفل السورة"}</button></div>
+      </div>`;
+  }
+  function storiesHTML() {
+    return `<div class="small">قصص من جزء عمّ كما جاءت في القرآن، مع معنى كل آية. يُستحسن أن يقرأها الوالدان مع الطفل.</div>
+      <div class="kmap stories">${KD.stories.map((x, i) => `<button class="ktile story" data-kstory="${i}"><span class="kemo">${x.e}</span><span class="kname">${esc(x.t)}</span><span class="small">سورة ${esc(Q[x.s - 1].ar)}</span></button>`).join("")}</div>`;
+  }
+  function storyHTML(x) {
+    const intro = KD.intro[x.s];
+    let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<li><div class="kayah sm">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></div><div class="kmean">${esc(KD.m[x.s][a - 1])}</div><button class="btn" data-kplay="${x.s}:${a}">🔊 استمع</button></li>`;
+    return `<div class="controls"><button class="btn" id="k-sback">→ كل القصص</button><button class="btn primary" data-kstoryplay="1">🎧 استمع للقصة كاملة</button></div>
+      <div class="card kcard"><div class="ktitle">${x.e} ${esc(x.t)}</div><div class="small">سورة ${esc(Q[x.s - 1].ar)} · الآيات ${arNum(x.a)}–${arNum(x.b)}</div><p>${esc(intro.goals[0])}</p></div>
+      <ol class="kstory">${ay}</ol>
+      ${x.sab.length ? `<details class="card"><summary><b>سبب النزول (للوالدين)</b></summary>${x.sab.map(o => `<p class="ksab">${fmt(o)}</p>`).join("")}<div class="small">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div></details>` : ""}
+      <div class="small">المعنى: التفسير الميسر.</div>`;
+  }
+  function lettersHTML(d) {
+    if (!quiz) newQuiz();
+    const hasVoice = !!(arVoice || findVoice());
+    const sel = kidView.letter >= 0 ? LETTERS[kidView.letter] : null;
+    const forms = l => { const j = !NOJOIN.includes(l); return [[l, "وحده"], [j ? l + "‍" : l, "أول الكلمة"], ["‍" + l + (j ? "‍" : ""), "وسط الكلمة"], ["‍" + l, "آخر الكلمة"]]; };
+    return `${sel ? `<div class="card kcard">
+        <div class="kbig">${sel[0]}</div><div class="ktitle">حرف ${sel[1]}</div>
+        <div class="kforms">${forms(sel[0]).map(([g, c]) => `<div><span class="kg">${g}</span><span class="small">${c}</span></div>`).join("")}</div>
+        <div class="fine-head">الحركات على حرف ${sel[1]}</div>
+        <div class="kharakat">${HARAKAT.map(([h, n, t]) => `<button class="khk" data-say="${sel[0] + h}"><span class="kg">${sel[0] + h}</span><b>${n}</b><span class="small">${t}</span></button>`).join("")}${sel[0] !== "ا" ? MADD.map(([h, n, t]) => `<button class="khk" data-say="${sel[0] + h}"><span class="kg">${sel[0] + h}</span><b>${n}</b><span class="small">${t}</span></button>`).join("") : ""}</div>
+        ${hasVoice ? `<div class="small">🔊 اضغط على أي مربع لسماعه بصوت الجهاز (نطق آلي تقريبي).</div>` : `<div class="small">لا يوجد صوت عربي في هذا الجهاز، فاقرأ المقاطع مع الطفل.</div>`}
+      </div>` : ""}
+      <div class="kletters">${LETTERS.map(([l, n], i) => `<button class="kl${kidView.letter === i ? " cur" : ""}" data-kl="${i}"><span class="kg">${l}</span><span class="small">${n}</span></button>`).join("")}</div>
+      <div class="card kcard kquiz">
+        <div class="ktitle">🎯 أين حرف «${quiz.ans[1]}»؟</div>
+        <div class="kq">${quiz.opts.map(o => `<button class="kqo" data-kq="${o[0]}">${o[0]}</button>`).join("")}</div>
+        <div class="small">كل ٥ إجابات صحيحة = نجمة ⭐ · الإجابات الصحيحة: ${arNum(d.quiz || 0)}</div>
+      </div>`;
+  }
+  $("#v-kids").addEventListener("click", async e => {
+    const t = e.target.closest("button"); if (!t) return;
+    const K = kidsGet(), d = kidData(K);
+    if (t.dataset.kt) { kidView.tab = t.dataset.kt; kidView.story = -1; renderKids(); return; }
+    if (t.dataset.ks) { kidView.s = +t.dataset.ks; kidView.a = 1; kidView.showMeaning = false; renderKids(); window.scrollTo(0, 0); return; }
+    if (t.id === "k-back") { stopAll(); kidView.s = 0; renderKids(); return; }
+    if (t.dataset.ka) { kidView.a = +t.dataset.ka; renderKids(); return; }
+    const s = kidView.s, rec = store.get("kidRec", KID_REC[0][0]);
+    if (t.id === "k-prev") { kidView.a--; renderKids(); return; }
+    if (t.id === "k-next") { kidView.a++; renderKids(); return; }
+    if (t.id === "k-mean") { kidView.showMeaning = !kidView.showMeaning; renderKids(); return; }
+    if (t.id === "k-play") { play(s, kidView.a - 1, { reps: 1, rec }); return; }
+    if (t.id === "k-rep") {
+      const a = kidView.a, was = P.talqeen; P.talqeen = true;
+      play(s, a - 1, { reps: 3, rec: "Husary_64kbps", onEnd: () => {
+        P.talqeen = was; const K2 = kidsGet(), d2 = kidData(K2), set = new Set(d2.prac[s] || []); set.add(a); d2.prac[s] = [...set]; kidsSave(K2);
+        if (set.size >= Q[s - 1].v.length) award(s, "p"); else celebrate("رائع! ⭐");
+        if (location.hash === "#kids") renderKids();
+      } });
+      return;
+    }
+    if (t.id === "k-all") { play(s, 0, { continuous: true, reps: 1, rec, onEnd: () => { award(s, "l"); if (location.hash === "#kids") renderKids(); } }); return; }
+    if (t.id === "k-mem") { award(s, "m"); renderKids(); return; }
+    if (t.id === "k-tasmee") { const n = Q[s - 1].v.length; kidsTasmee = true; startTasmeeRange(s, 1, Math.min(n, 20)); return; }
+    if (t.dataset.kstory) { kidView.tab = "stories"; kidView.story = +t.dataset.kstory; renderKids(); window.scrollTo(0, 0); return; }
+    if (t.id === "k-sback") { stopAll(); kidView.story = -1; renderKids(); return; }
+    if (t.dataset.kplay) { const [ss, aa] = t.dataset.kplay.split(":").map(Number); play(ss, aa - 1, { reps: 1, rec: store.get("kidRec", KID_REC[0][0]) }); return; }
+    if (t.dataset.kstoryplay) { const x = KD.stories[kidView.story]; play(x.s, x.a - 1, { continuous: true, reps: 1, until: x.b, rec: "Husary_64kbps" }); return; }
+    if (t.dataset.kl) { kidView.letter = +t.dataset.kl; const L = LETTERS[kidView.letter]; say(L[1]); renderKids(); return; }
+    if (t.dataset.say) { say(t.dataset.say); return; }
+    if (t.dataset.kq) {
+      if (t.dataset.kq === quiz.ans[0]) { d.quiz = (d.quiz || 0) + 1; kidsSave(K); t.classList.add("right"); if (d.quiz % 5 === 0) celebrate("نجمة جديدة! ⭐"); else celebrate("صحيح! 🌟"); setTimeout(() => { newQuiz(); renderKids(); }, 900); }
+      else { t.classList.add("wrong"); setTimeout(() => t.classList.remove("wrong"), 600); }
+      return;
+    }
+  });
+  $("#v-kids").addEventListener("change", e => {
+    if (e.target.id === "k-rec") { store.set("kidRec", e.target.value); return; }
+    if (e.target.id === "kid-pick") {
+      const K = kidsGet();
+      if (e.target.value === "__new") { const id = "k" + Date.now().toString(36); K.list.push({ id, name: "" }); K.active = id; kidsSave(K); kidView = { tab: "hifz", s: 0, a: 1, story: -1, letter: -1 }; renderKids(); setTimeout(() => renameKid(), 0); return; }
+      K.active = e.target.value; kidsSave(K); kidView.s = 0; renderKids();
+    }
+  });
+  function renameKid() {
+    const top = $("#kids-top"); const box = document.createElement("div"); box.className = "card";
+    box.innerHTML = `<label class="sel">اسم الطفل <input type="text" id="kid-name" maxlength="30" placeholder="مثلًا: مريم"></label><div class="tools"><button class="btn primary" id="kid-name-ok">حفظ</button></div>`;
+    top.appendChild(box); $("#kid-name").focus();
+    $("#kid-name-ok").onclick = () => { const K = kidsGet(); const k = K.list.find(x => x.id === K.active); if (k) k.name = $("#kid-name").value.trim(); kidsSave(K); renderKids(); };
+  }
+  let kidsTasmee = false;
+
+  $("#kids-top").addEventListener("click", e => { if (e.target.closest("#kid-rename")) renameKid(); });
   /* ================= التنقل ================= */
-  const VIEWS = ["mushaf", "tasmee", "tajweed", "progress"];
+  const VIEWS = ["mushaf", "tasmee", "tajweed", "progress", "kids"];
   let lessonsDone = false;
   function route() {
     let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "mushaf";
@@ -1249,6 +1419,9 @@
     if (v === "tasmee") renderTasmee();
     if (v === "tasmee") { if (RV.open !== "local") RV.open = null; RV.open ? renderDetail() : renderReviews(); }
     if (v === "progress") renderProgress();
+    if (v === "kids") { kidsTasmee = false; renderKids(); }
+    if (v === "mushaf") kidsTasmee = false;
+    $("#t-kids").hidden = !(v === "tasmee" && kidsTasmee);
     if (v === "tajweed" && !lessonsDone) { lessonsDone = true; renderLessons(); }
   }
   window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });

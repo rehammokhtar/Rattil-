@@ -1,6 +1,6 @@
 /* رتّل: العمل بدون إنترنت */
-const VERSION = "rattil-v3";
-const CORE = ["./", "index.html", "app.js", "tajweed.js", "engine/tilawa.bundle.mjs", "data/quran-ar.json", "data/meta.json", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "privacy.html"];
+const VERSION = "rattil-v4";
+const CORE = ["./", "index.html", "app.js", "tajweed.js", "engine/tilawa.bundle.mjs", "data/quran-ar.json", "data/meta.json", "data/kids.json", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "privacy.html"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

@@ -298,6 +298,59 @@ details.ayblock > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap
 details.ayblock[open] > summary { margin-bottom: 8px; }
 details.ayblock .card { border: 0; padding: 0; }
 .target .num { margin-left: .3em; }
+/* ركن الأطفال */
+.kid-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: linear-gradient(135deg, var(--lapis), #2d6cb3); color: #fff; border-radius: 16px; padding: 14px 16px; }
+.kid-badge { font-size: 2.6rem; line-height: 1; }
+.kid-who { flex: 1 1 160px; min-width: 0; }
+.kid-name { font-family: var(--f-display); font-size: 1.5rem; }
+.kid-hero .btn { color: #fff; border-color: rgb(255 255 255 / .5); background: transparent; }
+.kid-sel { color: #fff; } .kid-sel select { color: var(--ink); }
+.kid-note { font-size: .85rem; }
+.ktabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ktabs button { border: 2px solid var(--line); background: var(--sheet); border-radius: 14px; padding: 10px 6px; font-size: 1.05rem; font-weight: 700; }
+.ktabs button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
+.kmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.ktile { border: 2px solid var(--line); background: var(--sheet); border-radius: 16px; padding: 10px 6px; display: grid; justify-items: center; gap: 4px; }
+.ktile.done { border-color: var(--gold); background: var(--gold-soft); }
+.ktile .kname { font-family: var(--f-naskh); font-size: 1.2rem; font-weight: 700; }
+.kmap.stories { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.kemo { font-size: 2.2rem; }
+.kstar { color: var(--line); font-size: 1.1rem; } .kstar.on { color: var(--gold); }
+.kcard { display: grid; gap: 12px; }
+.ktitle { font-family: var(--f-display); font-size: 1.4rem; color: var(--lapis); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.kprog { display: flex; flex-wrap: wrap; gap: 6px; }
+.kdot { min-width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: var(--paper); font-size: .85rem; }
+.kdot.ok { border-color: var(--good); background: var(--good-soft); }
+.kdot.cur { border-color: var(--lapis); background: var(--lapis); color: var(--on-lapis); }
+.kayah { font-family: var(--f-quran); font-size: 2.4rem; line-height: 2.2; text-align: center; padding: 6px; }
+.kayah.sm { font-size: 1.7rem; text-align: right; }
+.kbtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.kbtn { border: 2px solid var(--line); background: var(--sheet); border-radius: 14px; padding: 10px 14px; font-size: 1rem; font-weight: 700; }
+.kbtn.big { background: var(--lapis); border-color: var(--lapis); color: var(--on-lapis); font-size: 1.15rem; padding: 12px 20px; }
+.kbtn[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+.kbtn:disabled { opacity: .4; }
+.kmean { background: var(--gold-soft); border-radius: 12px; padding: 10px 14px; font-family: var(--f-naskh); font-size: 1.15rem; line-height: 1.9; }
+.kparent { border-style: dashed; }
+.kstory { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.kstory li { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
+.ksab { font-family: var(--f-naskh); line-height: 1.9; }
+.kletters { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; direction: rtl; }
+.kl { border: 2px solid var(--line); background: var(--sheet); border-radius: 12px; padding: 4px; display: grid; justify-items: center; }
+.kl.cur { border-color: var(--lapis); background: var(--lapis-soft); }
+.kg { font-family: var(--f-naskh); font-size: 2rem; line-height: 1.5; }
+.kbig { font-family: var(--f-naskh); font-size: 6rem; line-height: 1.2; text-align: center; color: var(--lapis); }
+.kforms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.kforms > div { background: var(--paper); border-radius: 10px; display: grid; padding: 4px; }
+.kharakat { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.khk { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 6px; display: grid; justify-items: center; }
+.kq { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kqo { font-family: var(--f-naskh); font-size: 2.6rem; border: 2px solid var(--line); background: var(--sheet); border-radius: 16px; padding: 6px; }
+.kqo.right { background: var(--good-soft); border-color: var(--good); }
+.kqo.wrong { background: var(--bad-soft); border-color: var(--bad); animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.kid-cele { position: fixed; inset: 40% 0 auto; margin: auto; width: max-content; max-width: 90vw; z-index: 20; background: var(--gold); color: #1b2026; font-family: var(--f-display); font-size: 1.8rem; padding: 14px 28px; border-radius: 999px; box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
+.kid-cele.pop { animation: pop 2.2s ease; }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 15% { transform: scale(1.1); opacity: 1; } 25% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; justify-self: start; }
 </style>
 </head>
@@ -310,6 +363,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       <a href="#tasmee">التسميع</a>
       <a href="#tajweed">التجويد</a>
       <a href="#progress">متابعتي</a>
+      <a href="#kids">الأطفال</a>
     </nav>
   </div>
 </header>
@@ -344,6 +398,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
 
   <!-- التسميع -->
   <section class="view" id="v-tasmee" hidden>
+    <div class="note kid-note" id="t-kids" hidden>👨‍👩‍👧 <b>وضع الأطفال:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ؛ الحكم الأخير للوالدين.</div>
     <div class="controls">
       <label class="sel">السورة <select id="t-surah" class="surah-select"></select></label>
       <label class="sel">من الآية <select id="t-ayah"></select></label>
@@ -401,6 +456,13 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       <div class="card result" id="t-result" hidden></div>
     </details>
   </section>
+
+  <!-- ركن الأطفال -->
+  <section class="view" id="v-kids" hidden>
+    <div id="kids-top" class="view"></div>
+    <div id="kids-body" class="view"></div>
+  </section>
+  <div id="kid-cele" class="kid-cele" hidden aria-live="polite"></div>
 
   <!-- متابعتي -->
   <section class="view" id="v-progress" hidden>
