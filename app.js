@@ -1603,7 +1603,7 @@
     const on = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 });
     return `<div class="card"><b>🎧 بودكاست المقطع</b>
       <div class="small">لكل آية: تلاوة الشيخ، ثم يقرأ الجهاز ما يُختار هنا بصوته الآلي. الآيات والاقتباسات القرآنية لا تُقرأ بالصوت الآلي.</div>
-      <div class="podparts">${POD_PARTS.map(([k, l]) => `<label class="kchk"><input type="checkbox" data-podp="${k}"${on[k] ? " checked" : ""}> ${l}</label>`).join("")}</div>
+      <div class="podparts"><label class="kchk"><input type="checkbox" data-podp="all"${POD_PARTS.every(([k]) => on[k]) ? " checked" : ""}> <b>الكل</b></label>${POD_PARTS.map(([k, l]) => `<label class="kchk"><input type="checkbox" data-podp="${k}"${on[k] ? " checked" : ""}> ${l}</label>`).join("")}</div>
       <div class="tools"><button class="btn primary" id="pod-go">▶ تشغيل</button><button class="btn" id="pod-next">⏭ الآية التالية</button><button class="btn ghost" id="pod-stop">■ إيقاف</button></div>
       <div class="small" id="pod-now"></div><div id="st-vhelp"></div></div>`;
   }
@@ -1614,6 +1614,7 @@
     findVoice(); try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch {}
     const S = studyGet(), [T, TD] = await Promise.all([getTafsir(S.s), getTD(S.s)]);
     const parts = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 }), said = new Set();
+    if (!POD_PARTS.some(([k]) => parts[k])) toast("لم يُختر شرح؛ ستُسمع تلاوة الآيات فقط.");
     const my = NARR = { pod: true }; let a = Math.max(S.a, from || S.a);
     const now = t => { const el = $("#pod-now"); if (el) el.textContent = t; };
     my.next = () => { if (NARR !== my) return; try { speechSynthesis.cancel(); } catch {} audio.pause(); clearTimeout(P.gapTimer); P.onEnd = null; P.onErr = null; P.mode = "idle"; step(); };
@@ -1771,7 +1772,10 @@
     const qs = await buildQuiz(S);
     SV.quiz = { id: "q" + Date.now().toString(36), S, qs, ans: [], rec: null, date: Date.now() }; SV.qi = 0; SV.phase = "quiz"; renderStudy(); window.scrollTo(0, 0);
   }
-  $("#st-body").addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.podp; if (!k) return; const on = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 }); on[k] = e.target.checked ? 1 : 0; store.set("podParts", on); });
+  $("#st-body").addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.podp; if (!k) return; const on = store.get("podParts", { m: 1, g: 1, s: 1, a: 1, d: 1 });
+    if (k === "all") { for (const [p] of POD_PARTS) on[p] = e.target.checked ? 1 : 0; document.querySelectorAll("[data-podp]").forEach(c => { c.checked = e.target.checked; }); }
+    else { on[k] = e.target.checked ? 1 : 0; const all = document.querySelector('[data-podp="all"]'); if (all) all.checked = POD_PARTS.every(([p]) => on[p]); }
+    store.set("podParts", on); });
   $("#st-body").addEventListener("click", async e => {
     const t = e.target.closest("button"); if (!t) return;
     const S = studyGet();
