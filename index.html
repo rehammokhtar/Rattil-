@@ -267,6 +267,7 @@ input[type="text"] { width: 100%; background: var(--paper); color: var(--ink); b
 .checks li.v-bad .verdict { color: var(--bad); flex: 1 1 100%; }
 .checks li.v-ear .verdict, .checks li.v-na .verdict { color: var(--muted); font-weight: 500; }
 details.dbg { margin-top: 8px; } details.dbg summary { cursor: pointer; color: var(--lapis); }
+.note.resume { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; justify-content: space-between; }
 label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; justify-self: start; }
 </style>
 </head>
@@ -295,6 +296,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
       <button class="chip" id="m-meaning" aria-pressed="false">إظهار المعنى تحت كل آية</button>
       <button class="chip" id="m-tj" aria-pressed="false">تلوين أحكام التجويد</button>
     </div>
+    <div class="note resume" id="m-resume" hidden></div>
     <div class="note" id="m-audio-note" hidden></div>
     <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span class="small">الضغط على أي حرف ملوّن يعرض حكمه.</span></div>
     <div class="surah-head" id="m-head"></div>

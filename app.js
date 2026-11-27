@@ -37,6 +37,7 @@
   function setNow(html) { $("#p-now").innerHTML = html; }
   function playRange(s, i) {
     P.surah = s; P.idx = i; P.mode = "playing";
+    store.set("last", { s, a: i + 1, t: Date.now() });
     audio.src = ayahURL(s, i + 1);
     audio.playbackRate = +$("#p-rate").value;
     audio.play().catch(() => stopAll("تعذّر تشغيل الصوت. يُرجى التحقق من الاتصال بالإنترنت."));
@@ -64,11 +65,13 @@
     stopAll();
     P.reps = reps || +$("#p-rep").value; P.repLeft = P.reps; P.continuous = continuous; P.onEnd = onEnd;
     $("#player").hidden = false;
+    const rb = document.getElementById("m-resume"); if (rb) rb.hidden = true;
     playRange(s, i);
   }
   function stopAll(msg) {
     audio.pause(); clearTimeout(P.gapTimer);
     P.mode = "idle"; P.onEnd = null;
+    if (location.hash === "#mushaf" || !location.hash) setTimeout(() => { try { renderResume(); } catch {} }, 0);
     document.querySelectorAll(".ayah.playing").forEach(e => e.classList.remove("playing"));
     setNow(msg ? esc(msg) : ""); syncButtons();
   }
@@ -101,6 +104,18 @@
     for (let k = n - 1; k >= 1; k--) if (T.s[k]) return { text: T.s[k], from: k };
     return null;
   }
+  // متابعة الاستماع من آخر آية
+  function renderResume() {
+    const L = store.get("last", null), box = $("#m-resume");
+    if (!L || !Q[L.s - 1] || P.mode !== "idle") { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<span>آخر استماع: سورة ${esc(Q[L.s - 1].ar)}، الآية ${arNum(L.a)}</span> <button class="btn primary" id="m-resume-btn">▶ متابعة من حيث التوقف</button>`;
+    $("#m-resume-btn").onclick = async () => {
+      if (state.surah !== L.s) { state.surah = L.s; store.set("surah", L.s); $("#m-surah").value = L.s; await renderMushaf(); }
+      box.hidden = true;
+      play(L.s, Math.min(L.a, Q[L.s - 1].v.length) - 1, { continuous: true });
+    };
+  }
   async function renderMushaf() {
     const s = Q[state.surah - 1];
     $("#m-head").innerHTML = `<div class="ar">سُورَةُ ${esc(s.ar)}</div>
@@ -130,6 +145,7 @@
     }).join("");
     $("#p-play").disabled = !hasAudio(s.id);
     $("#m-legend").hidden = !state.tj;
+    renderResume();
     syncButtons();
   }
   function panelHTML(T, n) {
