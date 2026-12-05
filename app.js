@@ -32,7 +32,7 @@
     if (location.hash === "#kids") {
       document.querySelectorAll(".kv.playing").forEach(e => e.classList.remove("playing"));
       const k = document.querySelector(`.kv[data-ka="${i + 1}"], .kv[data-sa="${i + 1}"]`);
-      if (k && s === (kidView.story >= 0 && kidView.tab === "stories" ? KD.stories[kidView.story].s : kidView.s)) { k.classList.add("playing"); k.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      if (k && s === (kidView.story >= 0 && kidView.tab === "stories" ? KD.stories[kidView.story].s : kidView.s)) { k.classList.add("playing"); k.scrollIntoView({ block: "center", behavior: "smooth" }); markKm(i + 1); }
       return;
     }
     // صفحات ورد اليوم في «متابعتي»: تلوين الآية التي تُتلى الآن
@@ -1467,6 +1467,8 @@
       <div class="note kid-note">👨‍👩‍👧 <b>للوالدين:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «المختصر في تفسير القرآن الكريم» (مركز تفسير للدراسات القرآنية)، وأسباب النزول من «صحيح أسباب النزول».</div>
       <nav class="ktabs">${[["hifz", "🌟 الحفظ"], ["stories", "📚 قصص"], ["seera", "🕌 السيرة"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
     const B = $("#kids-body");
+    const ks = kidView.tab === "hifz" ? kidView.s : kidView.tab === "stories" && kidView.story >= 0 ? KD.stories[kidView.story].s : 0;
+    KT = ks ? await getTafsir(ks).catch(() => null) : null;
     if (kidView.tab === "hifz") B.innerHTML = kidView.s ? kidSurahHTML(d) : kidMapHTML(d);
     else if (kidView.tab === "stories") B.innerHTML = kidView.story >= 0 ? storyHTML(KD.stories[kidView.story]) : storiesHTML();
     else if (kidView.tab === "seera") B.innerHTML = seeraHTML();
@@ -1480,6 +1482,17 @@
       <div class="kmap">${tiles(KID_AMMA)}</div>
       <div class="kjuz"><b>جزء تبارك</b><span class="small">من الملك إلى المرسلات · حُفظ ${arNum(doneN(KID_TABARAK))} من ${arNum(KID_TABARAK.length)}</span></div>
       <div class="kmap">${tiles(KID_TABARAK)}</div>`;
+  }
+  // معاني الآيات تحت الآيات: «المختصر» + الكلمات الصعبة من «الميسر في غريب القرآن»
+  let KT = null;
+  function kidMeansHTML(s, a0, a1, key) {
+    let li = "";
+    for (let a = a0; a <= a1; a++) {
+      const g = KT && KT.g ? gharibPairs(KT.g[a]) : [];
+      li += `<li class="kmrow" data-km="${a}"><span class="kmn">${arNum(a)}</span><div><div>${esc(KD.m[s][a - 1])}</div>${g.length ? `<div class="kwords">${g.map(([w, m]) => `<span class="kw"><b>${esc(w)}</b>: ${esc(m)}</span>`).join("")}</div>` : ""}</div></li>`;
+    }
+    return `<div class="card kcard"><b>💡 معاني الآيات</b><ol class="kmeans" data-kmk="${key}">${li}</ol>
+      <div class="small">المعنى من «المختصر في تفسير القرآن الكريم»، ومعاني الكلمات من «الميسر في غريب القرآن». للتفسير المبسّط للأطفال: «🎬 تفسير بالفيديو».</div></div>`;
   }
   function kidSurahHTML(d) {
     const s = kidView.s, su = Q[s - 1], n = su.v.length, a = Math.min(kidView.a, n), st = d.stars[s] || {}, prac = new Set(d.prac[s] || []);
@@ -1498,7 +1511,7 @@
         </div>
         <div class="kbtns"><button class="kbtn" id="k-all">🎧 السورة كاملة</button>${story >= 0 ? `<button class="kbtn" data-kstory="${story}">📚 قصة السورة</button>` : ""}${keTafBtn(s)}</div>
       </div>
-      <details class="card"><summary><b>💡 معاني الآيات (للوالدين)</b></summary><div class="small">نص للكبار من «المختصر في تفسير القرآن الكريم»، يشرحه الوالدان للطفل بأسلوبهم. التفسير المخصص للأطفال: زر «🎬 تفسير بالفيديو».</div><ol class="kpmean">${KD.m[s].map((m, i) => `<li value="${i + 1}">${esc(m)}</li>`).join("")}</ol></details>
+      ${kidMeansHTML(s, 1, n, "s")}
       <details class="card"><summary><b>📖 عن سورة ${esc(su.ar)} (للوالدين)</b></summary><p>${esc(intro.name)}</p><ul>${intro.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul><div class="small">المصدر: مقدمة السورة من نسخة «التفسير الميسر» في مشروع tafsir_api.</div></details>
       <div class="card kparent">
         <b>👨‍👩‍👧 للوالدين</b>
@@ -1553,12 +1566,11 @@
   }
   function storyHTML(x) {
     let ay = ""; for (let a = x.a; a <= x.b; a++) ay += `<span class="kv" data-sa="${a}">${Q[x.s - 1].v[a - 1]} <span class="num">${arNum(a)}</span></span> `;
-    let mm = ""; for (let a = x.a; a <= x.b; a++) mm += `<li value="${a}">${esc(KD.m[x.s][a - 1])}</li>`;
     return `<div class="controls"><button class="btn" id="k-sback">→ كل القصص</button></div>
       <div class="card kcard"><div class="ktitle">${x.e} ${esc(x.t)}</div><div class="small">سورة ${esc(Q[x.s - 1].ar)} · الآيات ${arNum(x.a)}–${arNum(x.b)}</div>
         <div class="kbtns"><button class="kbtn big" data-kstoryplay="1">🎧 استماع لآيات القصة</button>${keTafBtn(x.s)}<button class="kbtn" id="k-nstop">■ إيقاف</button></div>
         <div class="kflow kstoryflow">${ay}</div></div>
-      <details class="card"><summary><b>💡 معاني الآيات (للوالدين)</b></summary><div class="small">من «المختصر في تفسير القرآن الكريم»؛ يحكيها الوالدان للطفل بأسلوبهم.</div><ol class="kpmean">${mm}</ol></details>
+      ${kidMeansHTML(x.s, x.a, x.b, "st")}
       ${x.sab.length ? `<details class="card"><summary><b>سبب النزول (للوالدين)</b></summary>${x.sab.map(o => `<p class="ksab">${fmt(o)}</p>`).join("")}<div class="small">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div></details>` : ""}`;
   }
   // أمثلة قرآنية لكل حرف مع كل حركة (data/huruf.json) — نطق الكلمة من تسجيل quran.com كلمة بكلمة
@@ -1603,8 +1615,9 @@
       </div>`;
   }
   // اختيار آية في ركن الأطفال دون إعادة رسم الصفحة
+  function markKm(a) { document.querySelectorAll(".kmrow").forEach(r => r.classList.toggle("on", +r.dataset.km === a)); }
   function kidSelect(a) {
-    kidView.a = a;
+    kidView.a = a; markKm(a);
     document.querySelectorAll(".kflow .kv").forEach(v => v.classList.toggle("cur", +v.dataset.ka === a));
     const n = Q[kidView.s - 1].v.length, pv = $("#k-prev"), nx = $("#k-next"); if (pv) pv.disabled = a <= 1; if (nx) nx.disabled = a >= n;
   }
