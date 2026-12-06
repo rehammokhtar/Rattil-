@@ -306,9 +306,14 @@ details.ayblock .card { border: 0; padding: 0; }
 .kid-hero .btn { color: #fff; border-color: rgb(255 255 255 / .5); background: transparent; }
 .kid-sel { color: #fff; } .kid-sel select { color: var(--ink); }
 .kid-note { font-size: .85rem; }
-.ktabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ktabs button { border: 2px solid var(--line); background: var(--sheet); border-radius: 14px; padding: 10px 6px; font-size: 1.05rem; font-weight: 700; }
+.ktabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
+.ktabs button { border: 2px solid var(--line); background: var(--sheet); border-radius: 14px; padding: 10px 6px; font-size: 1.02rem; font-weight: 700; }
 .ktabs button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
+.ksubtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.kvid-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.kepisodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.kep { text-align: right; border: 2px solid var(--line); background: var(--sheet); border-radius: 12px; padding: 10px 12px; display: grid; gap: 3px; font-weight: 600; }
+.kep[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
 .kjuz { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 8px; }
 .kjuz b { font-family: var(--f-display); font-size: 1.3rem; color: var(--lapis); }
 .kmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
@@ -540,7 +545,7 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <div class="lessons" id="lessons"></div>
   </section>
 
-  <footer>النص القرآني: الرسم العثماني من موسوعة القرآن الكريم (QuranEnc). التلاوة: الشيخ محمود خليل الحصري (مرتّل) من everyayah.com. المعنى: «المختصر في تفسير القرآن الكريم». معاني الكلمات: «الميسر في غريب القرآن». التفسير: السعدي، و«تدبّر وعمل». أسباب النزول: «صحيح أسباب النزول» لإبراهيم محمد العلي. قرّاء آخرون من everyayah.com، ونطق الكلمات من quran.com، والتفسير الميسر صوتيًا (مجمع الملك فهد، بصوت د. علي عطيف) من IslamHouse، والسيرة النبوية وتفسير السور للأطفال من «ما لا يسع أطفال المسلمين جهله» (kids.islamenc.com)، وفيديوهات تفسير جزأي تبارك وعمّ للأطفال من قناة «أطفالنا» على يوتيوب، وبيانات الصفحات والأجزاء من Tanzil. التصحيح الآلي: محرّك Tilawa مفتوح المصدر (رخصة MIT، والنموذج برخصة CC BY 4.0). تسجيلاتك تبقى على جهازك ولا تُرسل لأي جهة. <a href="privacy.html">سياسة الخصوصية</a>.</footer>
+  <footer>النص القرآني: الرسم العثماني من موسوعة القرآن الكريم (QuranEnc). التلاوة: الشيخ محمود خليل الحصري (مرتّل) من everyayah.com. المعنى: «المختصر في تفسير القرآن الكريم». معاني الكلمات: «الميسر في غريب القرآن». التفسير: السعدي، و«تدبّر وعمل». أسباب النزول: «صحيح أسباب النزول» لإبراهيم محمد العلي. قرّاء آخرون من everyayah.com، ونطق الكلمات من quran.com، والتفسير الميسر صوتيًا (مجمع الملك فهد، بصوت د. علي عطيف) من IslamHouse، والسيرة النبوية وتفسير السور للأطفال من «ما لا يسع أطفال المسلمين جهله» (kids.islamenc.com)، وفيديوهات تفسير جزأي تبارك وعمّ والسيرة للأطفال من قناة «أطفالنا»، وفيديوهات قصص الأنبياء والقرآن والسيرة (قصص محكية بدون موسيقى) من «بنين وبنات — إسلام ويب» و«مبدعون» و«دار البلاغ» و«قصص الأنبياء للأطفال بدون موسيقى» على يوتيوب، وبيانات الصفحات والأجزاء من Tanzil. التصحيح الآلي: محرّك Tilawa مفتوح المصدر (رخصة MIT، والنموذج برخصة CC BY 4.0). تسجيلاتك تبقى على جهازك ولا تُرسل لأي جهة. <a href="privacy.html">سياسة الخصوصية</a>.</footer>
 </main>
 
 <div class="player" id="player" hidden>
